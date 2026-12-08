@@ -1,0 +1,226 @@
+/* Test runner for the punch list. Runs only with ?demo=<name>. Uses its own test storage
+   (sammy.pictos.demo), so real cards are never touched. &run=1 starts it at once. */
+(function () {
+  const P = new URLSearchParams(location.search), name = P.get('demo');
+  if (!name) return;
+  const STOP = {};
+  let running = false, stopFlag = false;
+
+  const css = document.createElement('style');
+  css.textContent = `
+  #tbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 16px;
+    background:rgba(28,28,30,.88);backdrop-filter:blur(20px);color:#fff;font:15px -apple-system,"Inter","Segoe UI",system-ui,sans-serif}
+  #tbar b{font-weight:700} #tcap{flex:1;opacity:.9}
+  #tbar button{border:0;border-radius:8px;padding:6px 14px;font-weight:600;cursor:pointer;color:#fff}
+  #tring{position:fixed;z-index:19;border:3px solid #ff9500;border-radius:12px;pointer-events:none;transition:all .35s;box-shadow:0 0 0 4px rgba(255,149,0,.25)}
+  body{padding-top:52px}`;
+  document.head.append(css);
+  const bar = document.createElement('div'); bar.id = 'tbar';
+  bar.innerHTML = '<b>Test: ' + name + '</b><span id="tcap">Press Start.</span>' +
+    '<button id="tgo" style="background:#34c759">Start</button><button id="tstop" style="background:#ff3b30">Stop</button><button id="treset" style="background:#636366">Reset</button>';
+  document.body.append(bar);
+  const ring = document.createElement('div'); ring.id = 'tring'; ring.hidden = true; document.body.append(ring);
+  const cap = t => { document.getElementById('tcap').textContent = t; };
+
+  const sleep = async ms => { await new Promise(r => setTimeout(r, ms)); if (stopFlag) throw STOP; };
+  const q = s => typeof s === 'string' ? document.querySelector(s) : s;
+  const byText = (sel, t) => [...document.querySelectorAll(sel)].find(e => e.textContent.trim() === t);
+  async function waitFor(fn, ms = 8000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = fn(); if (v) return v; await sleep(150); } throw new Error('timed out'); }
+  async function point(sel, text, hold = 1100) {
+    const el = q(sel); if (!el) throw new Error('not found: ' + sel);
+    if (text) cap(text);
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); await sleep(350);
+    const r = el.getBoundingClientRect();
+    Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+    ring.hidden = false; await sleep(hold);
+  }
+  async function click(sel, text, hold) { await point(sel, text, hold); q(sel).click(); await sleep(700); }
+  async function type(sel, txt, text) {
+    await point(sel, text, 500); const el = q(sel); el.value = '';
+    for (const ch of txt) { el.value += ch; el.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70); }
+    await sleep(600);
+  }
+  const tab = t => click('[data-tab=' + t + ']', null, 400);
+  const results = () => waitFor(() => document.querySelector('#results button'));
+  async function arasaac(word, l = 'en') {
+    try { const r = await fetch('https://api.arasaac.org/v1/pictograms/' + l + '/search/' + encodeURIComponent(word)); const j = r.ok ? await r.json() : []; return j[0] && j[0]._id; } catch (e) { return null; }
+  }
+  async function seed() {
+    cap('Putting test cards in the test storage…');
+    const list = [["Let's play", 'play', 'action'], ['Coloring', 'paint', 'action'], ['Reading', 'read', 'action'], ['Help!', 'help', 'social'], ['All done!', 'finish', 'social'], ['Sky blue', 'blue', 'thing']];
+    cards = [];
+    for (const [p, w, cat] of list) { const id = await arasaac(w); cards.push({ id: 'demo' + cards.length, phrase: p, pics: id ? [{ type: 'arasaac', id }] : [], cat, top: false, audio: null, lang: 'en' }); }
+    save(); selected = new Set(cards.map(c => c.id));
+  }
+  function testPhoto() {
+    const c = document.createElement('canvas'); c.width = 400; c.height = 300; const x = c.getContext('2d');
+    x.fillStyle = '#87ceeb'; x.fillRect(0, 0, 400, 300); x.fillStyle = '#7ec850'; x.fillRect(0, 210, 400, 90);
+    x.fillStyle = '#ffd60a'; x.beginPath(); x.arc(330, 60, 34, 0, 7); x.fill();
+    x.fillStyle = '#ff6b6b'; x.fillRect(110, 130, 150, 90); x.fillStyle = '#8e5b3a'; x.beginPath(); x.moveTo(95, 135); x.lineTo(185, 70); x.lineTo(275, 135); x.fill();
+    x.fillStyle = '#fff'; x.fillRect(170, 165, 30, 55);
+    return c.toDataURL('image/jpeg', .85);
+  }
+  const fresh = () => { draft = blank(); document.getElementById('phrase').value = ''; document.getElementById('q').value = ''; renderDraft(); };
+
+  const S = {
+    async starter() {
+      await tab('make'); setLang('en');
+      await point('#starters', 'Ready-made phrases from what he does at school: help, something else, again, choosing.');
+      await click(byText('.chip', 'Something else'), 'Tap a phrase: it fills the text and searches a matching picto.');
+      await results(); await sleep(600);
+      await click('#results button', 'Tap a picto to put it on the card.');
+      await point('#preview', 'The card: picture plus the whole phrase.', 1600);
+      await click('#saveBtn', 'Save: it goes to the board (test storage).');
+      await tab('board'); await point('#boardGrid .picto', 'Here it is on the board.', 1500);
+    },
+    async search() {
+      await tab('make'); fresh(); setLang('en');
+      await type('#q', 'blue', 'Search in English…'); await results(); await click('#results button', 'Add a blue picto.');
+      await click('[data-lang=nl]', 'Switch to Dutch…'); await type('#q', 'kleuren', '…and search in Dutch.'); await results(); await click('#results button');
+      await click('[data-lang=es]', 'Spanish works too.'); await type('#q', 'pintar'); await results(); await sleep(800);
+      await type('#phrase', 'Mi kier pinta', 'The text is yours, in any language, Papiamento too.');
+      await point('#preview', 'Two pictures and your own words.', 1600); setLang('en');
+    },
+    async photo() {
+      await tab('make'); fresh();
+      await point('#photoBtn', '“Use my own photo” takes a photo from your phone or computer. A test picture is used here.', 1600);
+      addPic({ type: 'photo', src: testPhoto() }); await sleep(600);
+      await type('#phrase', 'Going home', 'Give it the phrase he says.');
+      await click('.cat[data-cat=place]', 'Pick a colour for the frame.');
+      await point('#preview', 'A card with your own photo.', 1600);
+      await click('#saveBtn', 'Saved.');
+    },
+    async build() {
+      await tab('make'); fresh(); setLang('en');
+      await type('#phrase', 'Work, then play', 'One phrase can hold up to 3 pictures.');
+      await type('#q', 'work'); await results(); await click('#results button');
+      await type('#q', 'play'); await results(); await click('#results button');
+      await click('#results button:nth-child(2)', 'A third one…');
+      await click('#results button:nth-child(3)', 'A fourth is refused: the card holds 3.');
+      await click('#picked .p:last-child .x', 'Remove one with ✕.');
+      await click('.cat[data-cat=action]', 'Green frame for doing.');
+      await click('.switch:has(#top) span', 'Text on top, if he reads that way.');
+      await point('#preview', 'The finished card.', 1600);
+    },
+    async voice() {
+      await tab('make'); fresh(); setLang('en');
+      await click(byText('.chip', 'Again!'), 'Pick a phrase.'); await results(); await click('#results button');
+      await click('#hear', 'Hear it: the computer voice says the phrase.', 900); await sleep(1800);
+      await point('#rec', 'Record my voice: press, say it in the tune he knows, press Stop (6 s max). Then the card plays YOUR voice. Not run here: it needs your microphone.', 3500);
+    },
+    async board() {
+      await seed(); await tab('board');
+      await click('#boardGrid .tile:nth-child(1) .picto', 'Tap a card: it speaks.', 900); await sleep(1500);
+      await click('#boardGrid .tile:nth-child(2) .picto', 'Tap again to hear another.', 900); await sleep(1500);
+      await click('#boardGrid .tile:nth-child(3) .tools .link', 'Edit opens the card on Make.');
+      await type('#phrase', 'I want to read a book', 'Change the words…');
+      await click('#saveBtn', '…and save.'); await tab('board');
+      const ok = window.confirm; window.confirm = () => true;
+      await click('#boardGrid .tile:nth-child(6) .tools .link:last-child', 'Delete asks first, then removes it.'); window.confirm = ok;
+      await point('#boardGrid', 'Done.', 1200);
+    },
+    async choose() {
+      await seed(); await tab('choose'); await click('[data-mode=choice]');
+      await click('#chooseGrid .sel:nth-child(1) .picto', 'Pick the cards he can choose from…', 600);
+      await click('#chooseGrid .sel:nth-child(2) .picto', null, 600);
+      await click('#chooseGrid .sel:nth-child(3) .picto', null, 600);
+      await click('#showBtn', 'Show: the big screen for him.');
+      await click('#stageCards .picto:nth-child(2)', 'He taps his choice: it speaks and lights up.', 900); await sleep(1600);
+      await click('#stageCards .picto:nth-child(2)', 'Tap again: it repeats (he likes asking for repetition).', 900); await sleep(1600);
+      await click('#core button:nth-child(4)', 'The YES · NO · MORE · AGAIN strip is always there.', 900); await sleep(1200);
+      await click('#stageClose', 'Close.');
+    },
+    async firstthen() {
+      await seed(); await tab('choose'); await click('[data-mode=firstthen]', 'First – Then board.');
+      choice = []; renderChoose();
+      await click('#chooseGrid .sel:nth-child(3) .picto', 'Tap the card for FIRST: reading.', 700);
+      await click('#chooseGrid .sel:nth-child(1) .picto', 'THEN: play.', 700);
+      await click('#showBtn', "Show: it says “First reading, then let's play”.", 900); await sleep(2600);
+      await click('#stageCards .ft:first-child .picto', 'When FIRST is done, tap it: ✓, and THEN lights up.', 900); await sleep(2600);
+      await click('#core button:nth-child(1)', 'YES…', 700); await sleep(900);
+      await click('#core button:nth-child(2)', 'NO…', 700); await sleep(900);
+      await click('#core button:nth-child(3)', 'MORE…', 700); await sleep(900);
+      await click('#stageClose', 'Close.');
+    },
+    async quick() {
+      await seed(); await tab('board');
+      await type('#find', 'blue', 'Sammy types a word: his own cards with it show up…');
+      await point('#boardGrid', null, 1400);
+      await type('#find', 'I want juice', 'A word he has no card for yet…');
+      await waitFor(() => document.querySelector('#quick button')); await sleep(900);
+      await point('#quickWrap', '…and pictures to make it on the spot.', 1400);
+      await click('#quick button', 'One tap: the card is made, spoken, and on the board.', 900);
+      await sleep(2200);
+    },
+    async arrange() {
+      await seed(); await tab('board');
+      const drag = async (from, to, text) => {
+        const a = document.querySelector('#boardGrid .tile:nth-child(' + from + ') .picto'), b = document.querySelector('#boardGrid .tile:nth-child(' + to + ') .picto');
+        await point(a, text, 700);
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const ev = (t, x, y, tg) => tg.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse' }));
+        let x = ra.left + ra.width / 2, y = ra.top + ra.height / 2; const tx = rb.left + rb.width * .8, ty = rb.top + rb.height / 2;
+        ev('pointerdown', x, y, a);
+        for (let i = 1; i <= 20; i++) { const nx = x + (tx - x) * i / 20, ny = y + (ty - y) * i / 20; ev('pointermove', nx, ny, window); ring.style.left = nx - 20 + 'px'; ring.style.top = ny - 20 + 'px'; ring.style.width = ring.style.height = '40px'; await sleep(40); }
+        ev('pointerup', tx, ty, window); await sleep(900);
+      };
+      await drag(6, 1, 'Drag a card (here: Sky blue) past another…');
+      await drag(1, 3, '…and again. The new order is saved.');
+      await point('#boardGrid', 'Order now: ' + cards.map(c => c.phrase).join(' · '), 2500);
+    },
+    async sync() {
+      await seed();
+      const remote = { exists: false, content: '' };
+      window.SYNC_MOCK = async (m, p, b) => {
+        await new Promise(r => setTimeout(r, 250));
+        if (m === 'GET' && p.startsWith('/gists?')) return remote.exists ? [{ id: 'g1', files: { 'pictos-cards.json': {} } }] : [];
+        if (m === 'POST') { remote.exists = true; remote.content = b.files['pictos-cards.json'].content; return { id: 'g1' }; }
+        if (m === 'GET') return { files: { 'pictos-cards.json': { content: remote.content } } };
+        if (m === 'PATCH') { remote.content = b.files['pictos-cards.json'].content; return {}; }
+      };
+      const R = () => JSON.parse(remote.content), W = d => { remote.content = JSON.stringify(d); };
+      try {
+        await tab('board');
+        await point('#syncBtn', 'Sync: you paste your gist key once on each device. A pretend tablet stands in for GitHub here.', 1800);
+        await Sync.run(); await point('#syncState', 'Your 6 cards are now in the private gist.', 1600);
+        cap('On Sammy’s tablet he makes “I want juice”…');
+        const id = await arasaac('juice', 'en'); const d = R();
+        d.cards.push({ id: 'tab1', phrase: 'I want juice', pics: id ? [{ type: 'arasaac', id }] : [], cat: 'social', top: false, audio: null, lang: 'en', updated: Date.now() }); W(d);
+        await sleep(1400); await Sync.run(); renderBoard('tab1');
+        await point('#boardGrid .tile:last-child', '…and it shows up here.', 1800);
+        cap('He drags Sky blue to the front on his tablet…');
+        const d2 = R(), i = d2.cards.findIndex(c => c.phrase === 'Sky blue'), [x] = d2.cards.splice(i, 1); d2.cards.unshift(x); d2.orderAt = Date.now(); W(d2);
+        await sleep(1400); await Sync.run();
+        await point('#boardGrid .tile:first-child', '…same order here.', 1800);
+        const ok = window.confirm; window.confirm = () => true;
+        await click('#boardGrid .tile:nth-child(2) .tools .link:last-child', 'You delete a card here…'); window.confirm = ok;
+        await Sync.run();
+        await point('#syncState', '…and it is gone on the tablet too: tablet ' + R().cards.length + ' cards, here ' + cards.length + '.', 2600);
+        if (R().cards.length !== cards.length || R().cards[0].phrase !== 'Sky blue' || !cards.some(c => c.id === 'tab1')) throw new Error('devices do not match');
+      } finally { window.SYNC_MOCK = null; }
+    },
+    async print() {
+      await seed(); await tab('print');
+      await click('[data-size=s]', 'Small: 20 on an A4.'); await click('[data-size=l]', 'Large: 6 on an A4.'); await click('[data-size=m]', 'Medium: 12.');
+      await click('#none', 'Choose which cards to print…'); await click('#printGrid .sel:nth-child(1) .picto', null, 500);
+      await click('#printGrid .sel:nth-child(4) .picto', null, 500); await click('#all', '…or all of them.');
+      const real = window.print; window.print = () => document.getElementById('printSheet').classList.add('preview');
+      await click('#printBtn', 'Print: this is the page that goes to the printer, with cut lines. The real button opens the printer window.');
+      await sleep(3000); window.print = real;
+    }
+  };
+
+  async function start() {
+    if (running) return; running = true; stopFlag = false;
+    try { if (!S[name]) throw new Error('unknown test'); await S[name](); cap('✓ Done. Reset to run again.'); }
+    catch (e) { cap(e === STOP ? 'Stopped. Start to run again, Reset to clear.' : '✗ ' + (e.message || e)); }
+    ring.hidden = true; running = false;
+  }
+  document.getElementById('tgo').onclick = start;
+  document.getElementById('tstop').onclick = () => { stopFlag = true; speechSynthesis.cancel(); };
+  document.getElementById('treset').onclick = () => {
+    stopFlag = true; localStorage.removeItem('sammy.pictos.demo'); localStorage.removeItem('sammy.lang.demo');
+    location.href = location.pathname + '?demo=' + name;
+  };
+  if (P.get('run') === '1') setTimeout(start, 600);
+})();

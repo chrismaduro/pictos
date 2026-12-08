@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sammy's Pictos</title>
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --text:#000; --sec:rgba(60,60,67,.6); --sep:rgba(60,60,67,.16);
+  --fill:rgba(120,120,128,.12); --blue:#007aff; --red:#ff3b30; --green:#34c759;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#000;--card:#1c1c1e;--text:#fff;--sec:rgba(235,235,245,.6);--sep:rgba(84,84,88,.6);
+  --fill:rgba(120,120,128,.36);--blue:#0a84ff;--red:#ff453a;--green:#30d158}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.4px;margin:0}
+h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);margin:24px 16px 6px;letter-spacing:.2px}
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:6px 16px;border-radius:7px;font-size:15px;font-weight:500;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+@media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
+.group{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:11px 16px;min-height:44px}
+.row+.row{border-top:.5px solid var(--sep)}
+.row label{flex:0 0 auto;min-width:90px}
+.row input[type=text],.row input[type=search]{flex:1;border:0;background:none;outline:none;font-size:17px;min-width:0}
+.big-input{font-size:24px!important;font-weight:600}
+.hint{font-size:13px;color:var(--sec);margin:6px 16px 0}
+.btn{border:0;border-radius:12px;padding:12px 20px;font-weight:600;cursor:pointer;background:var(--fill);color:var(--blue)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.small{padding:6px 12px;font-size:15px;border-radius:8px}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.4;cursor:default}
+.link{border:0;background:none;color:var(--blue);cursor:pointer;padding:0;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.chip{border:0;background:var(--fill);border-radius:999px;padding:6px 12px;font-size:15px;cursor:pointer}
+.chip:hover{background:var(--sep)}
+.cats{display:flex;gap:10px;flex-wrap:wrap}
+.cat{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;outline:2px solid transparent}
+.cat.on{outline-color:var(--text);border-color:var(--card)}
+.make{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start}
+@media (max-width:820px){.make{grid-template-columns:1fr}}
+.side{position:sticky;top:16px}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;padding:12px}
+.results button{border:0;background:#fff;border-radius:10px;padding:6px;cursor:pointer;aspect-ratio:1;box-shadow:0 0 0 .5px var(--sep)}
+.results img{width:100%;height:100%;object-fit:contain}
+.results button:hover{box-shadow:0 0 0 3px var(--blue)}
+.empty{padding:24px 16px;color:var(--sec);text-align:center}
+.picked{display:flex;gap:10px;padding:12px 16px;flex-wrap:wrap}
+.picked .p{position:relative;width:72px;height:72px;background:#fff;border-radius:10px;box-shadow:0 0 0 .5px var(--sep)}
+.picked img{width:100%;height:100%;object-fit:contain;border-radius:10px}
+.picked .x{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:14px;line-height:24px;cursor:pointer;padding:0}
+/* the picto card itself */
+.picto{container-type:inline-size;background:#fff;color:#000;border:solid var(--cat,#c7c7cc);border-width:clamp(4px,3cqw,10px);
+  border-radius:8%;display:flex;flex-direction:column;aspect-ratio:1/1.15;overflow:hidden;padding:5%}
+.picto .imgs{flex:1;display:flex;gap:4%;min-height:0;align-items:center;justify-content:center}
+.picto .imgs img{min-width:0;max-width:100%;max-height:100%;object-fit:contain;flex:1 1 0;height:100%}
+.picto .ph{color:#c7c7cc;font-size:30cqw;text-align:center}
+.picto .label{font-weight:700;text-align:center;font-size:11cqw;line-height:1.1;padding-top:4%;
+  font-family:-apple-system,"SF Pro Rounded","Inter","Segoe UI",system-ui,sans-serif}
+.picto.top{flex-direction:column-reverse}
+.picto.top .label{padding:0 0 4%}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+.tile .picto{cursor:pointer;transition:transform .15s}
+.tile .picto:active,.tile .picto.say{transform:scale(.95)}
+.tile .picto{touch-action:none;user-select:none;-webkit-user-select:none}
+.tile .picto img{pointer-events:none}
+.tile.dragging{opacity:.5}
+.tile.dragging .picto{transform:scale(1.05);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.tile.flash .picto{animation:flash 1s 2}
+@keyframes flash{50%{box-shadow:0 0 0 8px var(--blue)}}
+.tile .tools{display:flex;justify-content:center;gap:16px;margin-top:6px;font-size:15px}
+.tile .tools button{font-size:15px}
+.tile .mic{font-size:12px;color:var(--sec);text-align:center}
+.sel .picto{cursor:pointer;opacity:.35}
+.sel.on .picto{opacity:1;box-shadow:0 0 0 4px var(--blue)}
+.switch{position:relative;width:51px;height:31px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:var(--fill);border-radius:999px;transition:.2s;cursor:pointer}
+.switch span::after{content:"";position:absolute;width:27px;height:27px;left:2px;top:2px;background:#fff;border-radius:50%;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span::after{transform:translateX(20px)}
+.spacer{flex:1}
+.rec.on{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(120px);background:rgba(30,30,30,.92);color:#fff;
+  padding:12px 20px;border-radius:14px;font-size:15px;transition:transform .25s;z-index:9}
+.toast.show{transform:translateX(-50%) translateY(0)}
+footer{margin-top:40px;font-size:12px;color:var(--sec);text-align:center}
+footer a{color:inherit}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px}
+.stage-cards{display:flex;gap:4vw;justify-content:center;align-items:center;width:100%;flex-wrap:wrap}
+.stage-cards .picto{width:min(40vh,22vw);min-width:160px;cursor:pointer;transition:transform .2s,opacity .2s}
+.stage-cards.picked .picto{opacity:.3}
+.ft{display:flex;flex-direction:column;align-items:center;gap:12px}
+.ft h3{margin:0;font-size:min(6vh,40px);font-weight:800;letter-spacing:1px}
+.ft.done .picto{opacity:.35}
+.ft.done h3::after{content:" ✓";color:var(--green)}
+.ft.next .picto{box-shadow:0 0 0 8px var(--blue)}
+.ft .picto{width:min(42vh,30vw)}
+.core{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.core button{border:0;border-radius:18px;min-width:120px;padding:18px 22px;font-size:26px;font-weight:800;color:#fff;cursor:pointer;transition:transform .15s}
+.core button:active,.core button.say{transform:scale(.92)}
+.stage-cards .picto.chosen{opacity:1;transform:scale(1.12);box-shadow:0 0 0 8px var(--blue)}
+#printSheet{display:none}
+#printSheet.s{grid-template-columns:repeat(4,43mm)}
+#printSheet.m{grid-template-columns:repeat(3,58mm)}
+#printSheet.l{grid-template-columns:repeat(2,88mm)}
+#printSheet.preview{display:grid;gap:6mm;justify-content:center;align-content:start;position:fixed;z-index:8;top:84px;left:50%;transform:translateX(-50%);
+  width:210mm;height:calc(100vh - 110px);overflow:auto;padding:10mm;background:#fff;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#printSheet.preview .cut{outline:.3mm dashed #999;outline-offset:2.5mm}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  body>*:not(#printSheet){display:none!important}
+  #printSheet{display:grid;gap:6mm;justify-content:center}
+  #printSheet .cut{outline:.3mm dashed #999;outline-offset:2.5mm;break-inside:avoid}
+  #printSheet .picto{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Sammy's Pictos</h1>
+    <div class="seg" id="tabs">
+      <button data-tab="make" class="on">Make</button>
+      <button data-tab="board">Board</button>
+      <button data-tab="choose">Choose</button>
+      <button data-tab="print">Print</button>
+    </div>
+  </header>
+
+  <!-- MAKE -->
+  <section id="make">
+    <div class="make">
+      <div>
+        <h2>The phrase</h2>
+        <div class="group">
+          <div class="row"><input id="phrase" type="text" class="big-input" placeholder="Let's go outside!" maxlength="60" autocomplete="off"></div>
+        </div>
+        <p class="hint">Use the whole phrase Sammy says or hears, in the tune he says it. Gestalts work best as one chunk, not single words.</p>
+        <div class="group" style="margin-top:12px">
+          <div class="chips" id="starters"></div>
+        </div>
+
+        <h2>Pictures (up to 3)</h2>
+        <div class="group">
+          <div class="row">
+            <input id="q" type="search" placeholder="Search pictos, like: outside" autocomplete="off">
+            <div class="seg" id="lang">
+              <button data-lang="en">EN</button><button data-lang="nl">NL</button><button data-lang="es">ES</button>
+            </div>
+          </div>
+          <div class="row">
+            <button class="link" id="photoBtn">Use my own photo…</button>
+            <input type="file" id="photo" accept="image/*" hidden>
+            <span class="spacer"></span>
+            <span class="hint" style="margin:0" id="count"></span>
+          </div>
+          <div id="results" class="results"></div>
+        </div>
+      </div>
+
+      <div class="side">
+        <h2 id="previewTitle">New card</h2>
+        <div id="preview"></div>
+        <div class="group" style="margin-top:16px">
+          <div class="picked" id="picked"></div>
+          <div class="row"><label>Colour</label><div class="cats" id="cats"></div></div>
+          <div class="row"><label>Text on top</label><span class="spacer"></span>
+            <label class="switch" style="min-width:0"><input type="checkbox" id="top"><span></span></label></div>
+          <div class="row">
+            <button class="btn small" id="hear">▶︎ Hear it</button>
+            <button class="btn small rec" id="rec">● Record my voice</button>
+          </div>
+          <div class="row hint" id="recNote" style="margin:0" hidden></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn primary" id="saveBtn" style="flex:1">Save card</button>
+          <button class="btn" id="clearBtn">Clear</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOARD -->
+  <section id="board" hidden>
+    <div class="group"><div class="row"><input id="find" type="search" class="big-input" placeholder="🔍 Find or make a picto" autocomplete="off"></div></div>
+    <p class="hint" style="margin:6px 16px 16px" id="boardHint">Tap a card to hear it. Drag a card to move it.</p>
+    <div id="quickWrap" hidden>
+      <h2 id="quickTitle"></h2>
+      <div class="group" style="margin-bottom:20px"><div class="results" id="quick"></div></div>
+    </div>
+    <div class="board" id="boardGrid"></div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:32px">
+      <button class="btn small" id="syncBtn">Sync</button>
+      <button class="btn small" id="backup">Save a backup</button>
+      <button class="btn small" id="restoreBtn">Restore a backup</button>
+      <input type="file" id="restore" accept=".json,application/json" hidden>
+    </div>
+    <p class="hint" style="text-align:center" id="syncState"></p>
+    <div id="syncPanel" hidden style="max-width:560px;margin:16px auto 0">
+      <h2>Sync between devices</h2>
+      <div class="group">
+        <div class="row" style="display:block">
+          <p style="margin:0 0 8px">Cards made on one device show up on the others. They are kept in a private gist on your GitHub account.</p>
+          <p style="margin:0;font-size:15px;color:var(--sec)">Once, on GitHub: <a href="https://github.com/settings/tokens/new?scopes=gist&description=Pictos%20sync" target="_blank" rel="noopener">make a key</a> that can only use gists, copy it, and paste it here on every device (yours and Sammy's).</p>
+        </div>
+        <div class="row"><label>Key</label><input id="syncKey" type="password" placeholder="ghp_…" autocomplete="off" style="flex:1;border:0;background:none;outline:none;font-size:17px"></div>
+        <div class="row"><button class="btn small primary" id="syncConnect">Connect</button><span class="spacer"></span><button class="btn small danger" id="syncOff">Turn sync off</button></div>
+      </div>
+      <p class="hint" id="syncErr" style="color:var(--red)"></p>
+    </div>
+  </section>
+
+  <!-- CHOOSE -->
+  <section id="choose" hidden>
+    <div class="group" style="margin-bottom:16px">
+      <div class="row"><label>Board</label><span class="spacer"></span>
+        <div class="seg" id="chooseMode"><button data-mode="choice" class="on">Choice</button><button data-mode="firstthen">First – Then</button></div></div>
+      <div class="row"><label style="flex:1">YES · NO · MORE · AGAIN strip</label>
+        <label class="switch" style="min-width:0"><input type="checkbox" id="coreOn" checked><span></span></label></div>
+    </div>
+    <p class="hint" style="margin:0 0 16px" id="chooseHint"></p>
+    <div class="board" id="chooseGrid"></div>
+    <div style="display:flex;justify-content:center;gap:12px;margin-top:24px;align-items:center">
+      <span class="hint" style="margin:0" id="chooseCount"></span>
+      <button class="btn primary" id="showBtn">Show</button>
+    </div>
+  </section>
+
+  <!-- PRINT -->
+  <section id="print" hidden>
+    <div class="group">
+      <div class="row"><label>Size</label><span class="spacer"></span>
+        <div class="seg" id="size"><button data-size="s">Small</button><button data-size="m" class="on">Medium</button><button data-size="l">Large</button></div></div>
+      <div class="row"><label>Cut lines</label><span class="spacer"></span>
+        <label class="switch" style="min-width:0"><input type="checkbox" id="cut" checked><span></span></label></div>
+      <div class="row"><button class="link" id="all">Select all</button><button class="link" id="none" style="margin-left:16px">Select none</button>
+        <span class="spacer"></span><span class="hint" style="margin:0" id="selCount"></span></div>
+    </div>
+    <p class="hint">Small fits 20 on a page, medium 12, large 6.</p>
+    <div class="board" id="printGrid" style="margin-top:16px"></div>
+    <div style="display:flex;justify-content:center;margin-top:24px">
+      <button class="btn primary" id="printBtn">Print</button>
+    </div>
+  </section>
+
+  <footer>Pictograms: Sergio Palao, <a href="https://arasaac.org" target="_blank" rel="noopener">ARASAAC</a>, Government of Aragón (CC BY-NC-SA). Your cards stay in this browser.</footer>
+</div>
+
+<div id="printSheet"></div>
+<div id="stage" hidden><div class="stage-cards" id="stageCards"></div><div class="core" id="core"></div><button class="btn" id="stageClose">Close</button></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const DEMO = new URLSearchParams(location.search).get('demo');
+const KEY = DEMO ? 'sammy.pictos.demo' : 'sammy.pictos.v1';
+const LANGKEY = DEMO ? 'sammy.lang.demo' : 'sammy.lang';
+const CATS = {
+  social:{c:'#ff2d55',n:'Social'}, people:{c:'#ffcc00',n:'People'}, action:{c:'#34c759',n:'Doing'},
+  feel:{c:'#007aff',n:'Feelings'}, thing:{c:'#ff9500',n:'Things & food'}, place:{c:'#af52de',n:'Places'}, none:{c:'#c7c7cc',n:'Plain'}
+};
+const STARTERS = {
+  nl: [["Help!","help"],["Ik wil iets anders","veranderen"],["Nog een keer!","herhalen"],["Ik ben klaar","klaar"],
+       ["Ik wil spelen","spelen"],["Ik wil kleuren","kleuren"],["Ik wil schrijven","schrijven"],["Ik wil lezen","lezen"],
+       ["Ik heb pauze nodig","pauze"],["Laten we gaan","gaan"],["Wat goed!","goed"],["Ik wil eten","eten"],
+       ["Naar buiten","buiten"],["Lichtblauw","blauw"],["Kijk wat ik schrijf","kijken"],["Niet nu","wachten"]],
+  en: [["Help!","help"],["Something else","change"],["Again!","repeat"],["All done!","finish"],
+       ["Let's play","play"],["Sky blue","blue"],["Let's go outside","outside"],["I need a break","rest"],
+       ["I want more","more"],["Time to eat","eat"],["You did it!","congratulations"],["Uh oh!","surprise"],
+       ["Night night","sleep"],["Give me a hug","hug"],["That's funny!","laugh"],["Not right now","wait"]]
+};
+const VOICE = {en:'en-US', nl:'nl-NL', es:'es-ES'};
+
+let cards = load();
+let draft = blank();
+let lang = localStorage.getItem(LANGKEY) || 'en';
+let size = 'm';
+let selected = new Set(cards.map(c => c.id));
+
+function blank(){ return {id:null, phrase:'', pics:[], cat:'social', top:false, audio:null}; }
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+let meta = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.meta')) || {}; } catch(e){ return {}; } })();
+meta.deleted = meta.deleted || {}; meta.orderAt = meta.orderAt || 0;
+function save(quiet){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cards)); localStorage.setItem(KEY + '.meta', JSON.stringify(meta));
+    if (!quiet && window.Sync) Sync.soon();
+    return true;
+  }
+  catch(e){ toast('Storage is full. Delete some photos or voice clips.'); return false; }
+}
+function picSrc(p, px=500){ return p.type === 'arasaac' ? `https://static.arasaac.org/pictograms/${p.id}/${p.id}_${px}.png` : p.src; }
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2200); }
+
+function cardEl(c){
+  const el = document.createElement('div');
+  el.className = 'picto' + (c.top ? ' top' : '');
+  el.style.setProperty('--cat', CATS[c.cat]?.c || CATS.none.c);
+  const imgs = document.createElement('div'); imgs.className = 'imgs';
+  if (!c.pics.length){ const ph=document.createElement('div'); ph.className='ph'; ph.textContent='🖼'; imgs.append(ph); }
+  c.pics.forEach(p => { const i = new Image(); i.src = picSrc(p); i.alt = ''; imgs.append(i); });
+  const lbl = document.createElement('div'); lbl.className = 'label'; lbl.textContent = c.phrase || 'Your phrase';
+  el.append(imgs, lbl);
+  return el;
+}
+
+function speak(c, el){
+  if (el){ el.classList.add('say'); setTimeout(()=>el.classList.remove('say'),200); }
+  if (c.audio){ new Audio(c.audio).play(); return; }
+  if (!c.phrase || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(c.phrase);
+  u.lang = VOICE[c.lang || lang] || 'en-US'; u.rate = .9;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- tabs ---------- */
+$('#tabs').onclick = e => {
+  const t = e.target.dataset.tab; if (!t) return;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['make','board','choose','print'].forEach(id => $('#'+id).hidden = id !== t);
+  if (t === 'board') renderBoard();
+  if (t === 'print') renderPrint();
+  if (t === 'choose') renderChoose();
+};
+
+/* ---------- make ---------- */
+function renderDraft(){
+  $('#preview').replaceChildren(cardEl(draft));
+  $('#previewTitle').textContent = draft.id ? 'Editing card' : 'New card';
+  const pk = $('#picked'); pk.replaceChildren();
+  if (!draft.pics.length){ const s=document.createElement('span'); s.className='hint'; s.style.margin='0'; s.textContent='Tap a picture to add it.'; pk.append(s); }
+  draft.pics.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'p';
+    const im = new Image(); im.src = picSrc(p, 300);
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Remove';
+    x.onclick = () => { draft.pics.splice(i,1); renderDraft(); };
+    d.append(im, x); pk.append(d);
+  });
+  document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === draft.cat));
+  $('#top').checked = draft.top;
+  $('#rec').textContent = recorder ? '■ Stop' : (draft.audio ? '● Record again' : '● Record my voice');
+  $('#recNote').hidden = !draft.audio;
+  $('#recNote').innerHTML = draft.audio ? 'Your voice is saved on this card. <button class="link" id="dropRec" style="font-size:13px">Remove it</button>' : '';
+  if (draft.audio) $('#dropRec').onclick = () => { draft.audio = null; renderDraft(); };
+  $('#saveBtn').disabled = !draft.phrase.trim() || !draft.pics.length;
+  $('#saveBtn').textContent = draft.id ? 'Save changes' : 'Save card';
+}
+
+function addPic(p){
+  if (draft.pics.length >= 3){ toast('A card holds up to 3 pictures.'); return; }
+  draft.pics.push(p); renderDraft();
+}
+
+$('#phrase').oninput = e => { draft.phrase = e.target.value; renderDraft(); };
+$('#top').onchange = e => { draft.top = e.target.checked; renderDraft(); };
+
+function renderStarters(){
+  const L = STARTERS[lang] ? lang : 'en';
+  $('#starters').replaceChildren(...STARTERS[L].map(([p, k]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = p;
+    b.onclick = () => { draft.phrase = p; $('#phrase').value = p; $('#q').value = k; search(k, L); renderDraft(); };
+    return b;
+  }));
+}
+
+Object.entries(CATS).forEach(([k, v]) => {
+  const b = document.createElement('button'); b.className = 'cat'; b.dataset.cat = k; b.title = v.n; b.style.background = v.c;
+  b.onclick = () => { draft.cat = k; renderDraft(); };
+  $('#cats').append(b);
+});
+
+function setLang(l){
+  lang = l; localStorage.setItem(LANGKEY, l);
+  document.querySelectorAll('#lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === l));
+  renderStarters();
+}
+$('#lang').onclick = e => { const l = e.target.dataset.lang; if (!l) return; setLang(l); if ($('#q').value.trim()) search($('#q').value.trim()); };
+
+let searchTimer, searchId = 0;
+$('#q').oninput = e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 350); };
+
+async function search(q, l = lang){
+  const box = $('#results'), id = ++searchId;
+  if (!q){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">Search for a word, or tap a phrase above.</div>'; $('#count').textContent=''; return; }
+  box.innerHTML = '<div class="empty" style="grid-column:1/-1">Searching…</div>';
+  let list = [];
+  try {
+    const r = await fetch(`https://api.arasaac.org/v1/pictograms/${l}/search/${encodeURIComponent(q)}`);
+    if (r.ok) list = await r.json();
+  } catch(e){
+    if (id === searchId) box.innerHTML = '<div class="empty" style="grid-column:1/-1">Can’t reach the picto library. Check the internet, or use your own photo.</div>';
+    return;
+  }
+  if (id !== searchId) return;
+  list = list.slice(0, 40);
+  $('#count').textContent = list.length ? `${list.length} found` : '';
+  if (!list.length){ box.innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing for “${q.replace(/[<>&]/g,'')}”. Try a simpler word, or another language.</div>`; return; }
+  box.replaceChildren(...list.map(p => {
+    const b = document.createElement('button');
+    b.title = (p.keywords && p.keywords[0] && p.keywords[0].keyword) || '';
+    const im = new Image(); im.loading = 'lazy'; im.src = picSrc({type:'arasaac', id:p._id}, 300); im.alt = b.title;
+    b.append(im); b.onclick = () => addPic({type:'arasaac', id:p._id});
+    return b;
+  }));
+}
+
+$('#photoBtn').onclick = () => $('#photo').click();
+$('#photo').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const m = 420, s = Math.min(1, m / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.width*s); cv.height = Math.round(img.height*s);
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0,cv.width,cv.height);
+    addPic({type:'photo', src: cv.toDataURL('image/jpeg', .82)});
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = '';
+};
+
+/* voice recording */
+let recorder = null, recStop;
+$('#hear').onclick = () => speak({...draft, lang}, $('#preview .picto'));
+$('#rec').onclick = async () => {
+  if (recorder){ recorder.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ toast('No microphone access.'); return; }
+  const chunks = [];
+  recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = ev => chunks.push(ev.data);
+  recorder.onstop = () => {
+    clearTimeout(recStop); stream.getTracks().forEach(t => t.stop()); recorder = null;
+    const fr = new FileReader();
+    fr.onload = () => { draft.audio = fr.result; renderDraft(); toast('Voice saved. Tap Hear it.'); };
+    fr.readAsDataURL(new Blob(chunks, {type: chunks[0]?.type || 'audio/webm'}));
+  };
+  recorder.start(); renderDraft(); toast('Recording… say the phrase.');
+  recStop = setTimeout(() => recorder && recorder.stop(), 6000);
+};
+
+$('#saveBtn').onclick = () => {
+  const c = {...draft, phrase: draft.phrase.trim(), lang, updated: Date.now()};
+  if (c.id){ cards = cards.map(x => x.id === c.id ? c : x); }
+  else { c.id = Date.now().toString(36); cards.push(c); selected.add(c.id); }
+  if (!save()) return;
+  toast(draft.id ? 'Changes saved' : 'Card saved to the board');
+  draft = blank(); $('#phrase').value = ''; renderDraft();
+};
+$('#clearBtn').onclick = () => { draft = blank(); $('#phrase').value = ''; renderDraft(); };
+
+/* ---------- board ---------- */
+let suppressClick = false, quickTimer, quickId = 0;
+function renderBoard(flashId){
+  const g = $('#boardGrid'), f = $('#find').value.trim().toLowerCase();
+  const list = f ? cards.filter(c => c.phrase.toLowerCase().includes(f)) : cards;
+  $('#boardHint').textContent = f ? (list.length ? 'Your cards with “' + $('#find').value.trim() + '”.' : 'None of your cards has that yet. Make one below.') : 'Tap a card to hear it. Drag a card to move it.';
+  if (!cards.length && !f){ g.innerHTML = '<div class="empty" style="grid-column:1/-1">No cards yet. Type a word above to make one now.</div>'; return; }
+  g.replaceChildren(...list.map(c => {
+    const t = document.createElement('div'); t.className = 'tile' + (c.id === flashId ? ' flash' : ''); t.dataset.id = c.id;
+    const p = cardEl(c); p.onclick = () => { if (!suppressClick) speak(c, p); };
+    const tools = document.createElement('div'); tools.className = 'tools';
+    const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Edit';
+    ed.onclick = () => { draft = JSON.parse(JSON.stringify(c)); $('#phrase').value = draft.phrase; renderDraft(); document.querySelector('[data-tab=make]').click(); window.scrollTo(0,0); };
+    const del = document.createElement('button'); del.className = 'link'; del.style.color = 'var(--red)'; del.textContent = 'Delete';
+    del.onclick = () => { if (!confirm(`Delete “${c.phrase}”?`)) return; cards = cards.filter(x => x.id !== c.id); selected.delete(c.id); meta.deleted[c.id] = Date.now(); save(); renderBoard(); };
+    tools.append(ed, del);
+    t.append(p, tools);
+    if (c.audio){ const m = document.createElement('div'); m.className = 'mic'; m.textContent = '🎙 your voice'; t.append(m); }
+    return t;
+  }));
+  if (flashId){ const el = g.querySelector('.flash'); el && el.scrollIntoView({block:'center', behavior:'smooth'}); }
+}
+$('#find').oninput = () => {
+  renderBoard();
+  clearTimeout(quickTimer);
+  const v = $('#find').value.trim();
+  if (!v){ $('#quickWrap').hidden = true; return; }
+  quickTimer = setTimeout(() => quickSearch(v), 350);
+};
+async function quickSearch(v){
+  const id = ++quickId, box = $('#quick');
+  $('#quickWrap').hidden = false;
+  $('#quickTitle').textContent = 'Make “' + v + '” now: tap a picture';
+  box.innerHTML = '<div class="empty" style="grid-column:1/-1">Looking…</div>';
+  // search the last word too, so "I want juice" still finds "juice"
+  const words = [v.split(/\s+/).pop(), v].filter((w, i, a) => w && a.indexOf(w) === i);
+  let found = [];
+  for (const w of words){
+    try { const r = await fetch(`https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(w)}`); if (r.ok) found = found.concat(await r.json()); } catch(e){}
+    if (found.length >= 12) break;
+  }
+  if (id !== quickId) return;
+  const seen = new Set(); found = found.filter(p => !seen.has(p._id) && seen.add(p._id)).slice(0, 18);
+  if (!found.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">No picture for that word. Try another word.</div>'; return; }
+  box.replaceChildren(...found.map(p => {
+    const b = document.createElement('button');
+    const im = new Image(); im.src = picSrc({type:'arasaac', id:p._id}, 300); im.alt = '';
+    b.append(im);
+    b.onclick = () => {
+      const c = {id: Date.now().toString(36), phrase: v, pics: [{type:'arasaac', id:p._id}], cat: 'social', top: false, audio: null, lang, updated: Date.now()};
+      cards.push(c); selected.add(c.id); if (!save()) return;
+      speak(c); $('#find').value = ''; $('#quickWrap').hidden = true; renderBoard(c.id);
+      toast('Made “' + v + '”');
+    };
+    return b;
+  }));
+}
+// drag to rearrange (mouse, pen and touch)
+$('#boardGrid').addEventListener('pointerdown', e => {
+  const grid = $('#boardGrid'), tile = e.target.closest('.tile');
+  if (!tile || e.target.closest('.tools') || $('#find').value.trim()) return;
+  const sx = e.clientX, sy = e.clientY; let dragging = false;
+  const move = ev => {
+    if (!dragging){ if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 10) return; dragging = true; suppressClick = true; tile.classList.add('dragging'); }
+    ev.preventDefault();
+    const under = document.elementFromPoint(ev.clientX, ev.clientY), over = under && under.closest('.tile');
+    if (over && over !== tile && over.parentNode === grid){
+      const r = over.getBoundingClientRect();
+      grid.insertBefore(tile, ev.clientX > r.left + r.width / 2 ? over.nextSibling : over);
+    }
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (!dragging) return;
+    tile.classList.remove('dragging');
+    const order = [...grid.children].map(t => t.dataset.id);
+    cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)); meta.orderAt = Date.now(); save();
+    setTimeout(() => { suppressClick = false; }, 0);
+  };
+  addEventListener('pointermove', move, {passive:false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+
+$('#backup').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(cards)], {type:'application/json'}));
+  a.download = `pictos-backup-${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+$('#restoreBtn').onclick = () => $('#restore').click();
+$('#restore').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const list = JSON.parse(t); if (!Array.isArray(list)) throw 0;
+    const have = new Set(cards.map(c => c.id)); let n = 0;
+    list.forEach(c => { if (c && c.id && Array.isArray(c.pics) && !have.has(c.id)){ c.updated = c.updated || Date.now(); cards.push(c); selected.add(c.id); n++; } });
+    save(); renderBoard(); toast(`${n} card${n===1?'':'s'} added`);
+  }).catch(() => toast('That file is not a pictos backup.'));
+  e.target.value = '';
+};
+
+/* ---------- choose ---------- */
+let choice = [];
+function renderChoose(){
+  choice = choice.filter(id => cards.some(c => c.id === id));
+  const g = $('#chooseGrid');
+  if (!cards.length) g.innerHTML = '<div class="empty" style="grid-column:1/-1">Make some cards first.</div>';
+  else g.replaceChildren(...cards.map(c => {
+    const t = document.createElement('div'); t.className = 'sel' + (choice.includes(c.id) ? ' on' : '');
+    const p = cardEl(c);
+    p.onclick = () => {
+      if (choice.includes(c.id)) choice = choice.filter(x => x !== c.id);
+      else if (choice.length >= (chooseMode === 'firstthen' ? 2 : 4)) { toast(chooseMode === 'firstthen' ? 'First – Then uses 2 cards.' : 'Up to 4 choices at a time.'); return; }
+      else choice.push(c.id);
+      renderChoose();
+    };
+    t.append(p);
+    const k = choice.indexOf(c.id); if (chooseMode === 'firstthen' && k >= 0){ const m = document.createElement('div'); m.className = 'mic'; m.style.fontWeight = '700'; m.textContent = k ? 'THEN' : 'FIRST'; t.append(m); }
+    return t;
+  }));
+  const ft = chooseMode === 'firstthen', max = ft ? 2 : 4;
+  $('#chooseHint').textContent = ft ? 'Tap the card for FIRST, then the card for THEN. On the big screen he taps FIRST when it is done, and THEN lights up.' : 'Tap 2 to 4 cards he can choose from, then Show. He taps his choice and hears it; tapping again repeats it.';
+  $('#chooseCount').textContent = ft ? (['Pick FIRST','Pick THEN','Ready'][choice.length]) : choice.length + ' of 4 picked';
+  $('#showBtn').disabled = ft ? choice.length !== 2 : choice.length < 1;
+}
+let chooseMode = 'choice';
+const CORE = [['YES','✓','#34c759','en'],['NO','✕','#ff3b30','en'],['MORE','+','#007aff','en'],['AGAIN','↻','#ff9500','en']];
+$('#chooseMode').onclick = e => { const m = e.target.dataset.mode; if (!m) return; chooseMode = m;
+  document.querySelectorAll('#chooseMode button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  if (m === 'firstthen') choice = choice.slice(0, 2); renderChoose(); };
+function showStage(){
+  const box = $('#stageCards'); box.className = 'stage-cards';
+  const core = $('#core'); core.hidden = !$('#coreOn').checked;
+  core.replaceChildren(...CORE.map(([w, ic, col, l]) => {
+    const b = document.createElement('button'); b.style.background = col; b.textContent = ic + ' ' + w;
+    b.onclick = () => { b.classList.add('say'); setTimeout(() => b.classList.remove('say'), 180); speak({phrase: w.toLowerCase(), lang: l}); };
+    return b;
+  }));
+  if (chooseMode === 'firstthen'){
+    const [a, b] = choice.map(id => cards.find(x => x.id === id));
+    const NL = lang === 'nl', W = NL ? ['EERST','DAN','Klaar! Dan ','Eerst ',', dan '] : ['FIRST','THEN','Done! Then ','First ',', then '];
+    const col = (title, c, cls) => { const d = document.createElement('div'); d.className = 'ft ' + cls;
+      const h = document.createElement('h3'); h.textContent = title; d.append(h, cardEl(c)); return d; };
+    const first = col(W[0], a, 'next'), then = col(W[1], b, '');
+    first.querySelector('.picto').onclick = () => {
+      if (first.classList.contains('done')){ first.classList.remove('done'); first.classList.add('next'); then.classList.remove('next'); speak(a); return; }
+      first.classList.add('done'); first.classList.remove('next'); then.classList.add('next');
+      speak({phrase: W[2] + b.phrase, lang});
+    };
+    then.querySelector('.picto').onclick = () => speak(b);
+    box.replaceChildren(first, then);
+    $('#stage').hidden = false; speak({phrase: W[3] + a.phrase + W[4] + b.phrase, lang});
+    return;
+  }
+  box.replaceChildren(...choice.map(id => {
+    const c = cards.find(x => x.id === id), p = cardEl(c);
+    p.onclick = () => {
+      box.classList.add('picked');
+      box.querySelectorAll('.picto').forEach(x => x.classList.toggle('chosen', x === p));
+      speak(c);
+    };
+    return p;
+  }));
+  $('#stage').hidden = false;
+}
+$('#showBtn').onclick = showStage;
+$('#stageClose').onclick = () => { $('#stage').hidden = true; };
+
+/* ---------- print ---------- */
+function renderPrint(){
+  const g = $('#printGrid');
+  if (!cards.length){ g.innerHTML = '<div class="empty" style="grid-column:1/-1">No cards to print yet.</div>'; }
+  else g.replaceChildren(...cards.map(c => {
+    const t = document.createElement('div'); t.className = 'sel' + (selected.has(c.id) ? ' on' : '');
+    const p = cardEl(c);
+    p.onclick = () => { selected.has(c.id) ? selected.delete(c.id) : selected.add(c.id); renderPrint(); };
+    t.append(p); return t;
+  }));
+  const n = cards.filter(c => selected.has(c.id)).length;
+  $('#selCount').textContent = `${n} selected`;
+  $('#printBtn').disabled = !n;
+}
+$('#size').onclick = e => { const s = e.target.dataset.size; if (!s) return; size = s; document.querySelectorAll('#size button').forEach(b => b.classList.toggle('on', b.dataset.size === s)); };
+$('#all').onclick = () => { cards.forEach(c => selected.add(c.id)); renderPrint(); };
+$('#none').onclick = () => { selected.clear(); renderPrint(); };
+$('#printBtn').onclick = () => {
+  const sh = $('#printSheet'); sh.className = size;
+  sh.replaceChildren(...cards.filter(c => selected.has(c.id)).map(c => {
+    const w = document.createElement('div'); if ($('#cut').checked) w.className = 'cut';
+    w.append(cardEl(c)); return w;
+  }));
+  const imgs = [...sh.querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
+};
+
+/* ---------- sync (secret gist) ---------- */
+window.Sync = (() => {
+  const FILE = 'pictos-cards.json', TK = 'pictos.sync.token', GK = 'pictos.sync.gist';
+  let token = DEMO ? '' : (localStorage.getItem(TK) || ''), gist = DEMO ? '' : (localStorage.getItem(GK) || '');
+  let busy = false, again = false, timer = null, last = 0;
+  // transport: the GitHub API, or a stand-in the test runner sets
+  const api = async (method, path, body) => {
+    if (window.SYNC_MOCK) return window.SYNC_MOCK(method, path, body);
+    const r = await fetch('https://api.github.com' + path, {method, headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
+    if (r.status === 401) throw new Error('The key was refused. Make a new one and paste it again.');
+    if (!r.ok) throw new Error('GitHub answered ' + r.status + '.');
+    return r.json();
+  };
+  const state = msg => { const el = $('#syncState'); if (el) el.textContent = msg; };
+  const on = () => !!token || !!window.SYNC_MOCK;
+  async function findOrMake(){
+    for (let page = 1; page <= 5; page++){
+      const list = await api('GET', '/gists?per_page=100&page=' + page);
+      const g = list.find(x => x.files && x.files[FILE]); if (g) return g.id;
+      if (list.length < 100) break;
+    }
+    const g = await api('POST', '/gists', {public: false, description: 'Pictos cards (synced by the Pictos app)', files: {[FILE]: {content: JSON.stringify({cards: [], deleted: {}, orderAt: 0})}}});
+    return g.id;
+  }
+  async function pull(){
+    const g = await api('GET', '/gists/' + gist), f = g.files && g.files[FILE];
+    if (!f) return {cards: [], deleted: {}, orderAt: 0};
+    let text = f.content;
+    if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, {cache: 'no-store'})).text();
+    try { const d = JSON.parse(text); return {cards: d.cards || [], deleted: d.deleted || {}, orderAt: d.orderAt || 0}; } catch(e){ return {cards: [], deleted: {}, orderAt: 0}; }
+  }
+  function merge(L, R){
+    const del = {...R.deleted}; for (const k in L.deleted) del[k] = Math.max(del[k] || 0, L.deleted[k]);
+    const old = Date.now() - 90 * 864e5; for (const k in del) if (del[k] < old) delete del[k];
+    const map = new Map();
+    for (const c of [...R.cards, ...L.cards]){ const o = map.get(c.id); if (!o || (c.updated || 0) > (o.updated || 0)) map.set(c.id, c); }
+    for (const [id, c] of [...map]) if (del[id] && del[id] >= (c.updated || 0)) map.delete(id);
+    const first = (L.orderAt || 0) >= (R.orderAt || 0) ? L : R, second = first === L ? R : L, seen = new Set(), out = [];
+    for (const c of [...first.cards, ...second.cards]) if (!seen.has(c.id) && map.has(c.id)){ seen.add(c.id); out.push(map.get(c.id)); }
+    return {cards: out, deleted: del, orderAt: Math.max(L.orderAt || 0, R.orderAt || 0)};
+  }
+  const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify(d.deleted) + d.orderAt;
+  async function run(){
+    if (!on()) { state('Sync is off: cards stay on this device.'); return; }
+    if (busy){ again = true; return; }
+    busy = true; state('Syncing…');
+    try {
+      if (!gist){ gist = await findOrMake(); if (!DEMO) localStorage.setItem(GK, gist); }
+      const remote = await pull(), local = {cards, deleted: meta.deleted, orderAt: meta.orderAt};
+      const m = merge(local, remote);
+      if (sig(m) !== sig(local)){
+        const known = new Set(cards.map(c => c.id));
+        cards = m.cards; meta.deleted = m.deleted; meta.orderAt = m.orderAt;
+        cards.forEach(c => { if (!known.has(c.id)) selected.add(c.id); });
+        save(true); refresh();
+      }
+      if (sig(m) !== sig(remote)) await api('PATCH', '/gists/' + gist, {files: {[FILE]: {content: JSON.stringify(m)}}});
+      last = Date.now(); state('Synced at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + '.');
+      $('#syncErr').textContent = '';
+    } catch(e){ state('Sync failed. It tries again in a moment.'); $('#syncErr').textContent = e.message || String(e); }
+    busy = false;
+    if (again){ again = false; setTimeout(run, 300); }
+  }
+  function refresh(){
+    if ($('#stage').hidden === false) return;
+    if (!$('#board').hidden && !$('#find').value.trim() && !document.querySelector('.tile.dragging')) renderBoard();
+    if (!$('#choose').hidden) renderChoose();
+    if (!$('#print').hidden) renderPrint();
+  }
+  function soon(){ clearTimeout(timer); timer = setTimeout(run, 1200); }
+  $('#syncBtn').onclick = () => { $('#syncPanel').hidden = !$('#syncPanel').hidden; };
+  $('#syncConnect').onclick = () => {
+    const k = $('#syncKey').value.trim(); if (!k){ $('#syncErr').textContent = 'Paste the key first.'; return; }
+    token = k; gist = ''; localStorage.setItem(TK, k); localStorage.removeItem(GK); $('#syncKey').value = '';
+    $('#syncPanel').hidden = true; run();
+  };
+  $('#syncOff').onclick = () => { token = ''; gist = ''; localStorage.removeItem(TK); localStorage.removeItem(GK); state('Sync is off: cards stay on this device.'); $('#syncPanel').hidden = true; };
+  setInterval(() => { if (on() && document.visibilityState === 'visible') run(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) run(); });
+  return {run, soon, merge, reset(){ gist = ''; }};
+})();
+
+setLang(lang);
+renderDraft();
+Sync.run();
+search('');
+</script>
+<script src="demo.js"></script>
+</body>
+</html>
