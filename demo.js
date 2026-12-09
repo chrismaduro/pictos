@@ -1,5 +1,5 @@
 /* Test runner for the punch list. Runs only with ?demo=<name>. Uses its own test storage
-   (sammy.pictos.demo), so real cards are never touched. &run=1 starts it at once. */
+   (pictos.demo), so real cards are never touched. &run=1 starts it at once. */
 (function () {
   const P = new URLSearchParams(location.search), name = P.get('demo');
   if (!name) return;
@@ -13,7 +13,7 @@
   #tbar b{font-weight:700} #tcap{flex:1;opacity:.9}
   #tbar button{border:0;border-radius:8px;padding:6px 14px;font-weight:600;cursor:pointer;color:#fff}
   #tring{position:fixed;z-index:19;border:3px solid #ff9500;border-radius:12px;pointer-events:none;transition:all .35s;box-shadow:0 0 0 4px rgba(255,149,0,.25)}
-  body{padding-top:52px}`;
+  body{padding-top:52px} body.child #kidbar{top:52px}`;
   document.head.append(css);
   const bar = document.createElement('div'); bar.id = 'tbar';
   bar.innerHTML = '<b>Test: ' + name + '</b><span id="tcap">Press Start.</span>' +
@@ -38,6 +38,7 @@
   async function type(sel, txt, text) {
     await point(sel, text, 500); const el = q(sel); el.value = '';
     for (const ch of txt) { el.value += ch; el.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70); }
+    if (!txt) el.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(600);
   }
   const tab = t => click('[data-tab=' + t + ']', null, 400);
@@ -197,7 +198,71 @@
         await Sync.run();
         await point('#syncState', '…and it is gone on the tablet too: tablet ' + R().cards.length + ' cards, here ' + cards.length + '.', 2600);
         if (R().cards.length !== cards.length || R().cards[0].phrase !== 'Sky blue' || !cards.some(c => c.id === 'tab1')) throw new Error('devices do not match');
+        cap('Practice questions sync too: you make one on the tablet…');
+        const d3 = R(); d3.questions = d3.questions || [];
+        d3.questions.push({ id: 'qtab', question: 'What do you want to drink?', keys: 'drink', answer: 'I want', updated: Date.now(), choices: (await Promise.all(['juice', 'water'].map(async w => ({ label: w, pic: { type: 'arasaac', id: await arasaac(w, 'en') } })))) }); W(d3);
+        await sleep(1200); await Sync.run(); await tab('practice');
+        await point('#pList', '…and it is here.', 2000);
+        if (!questions.some(q => q.id === 'qtab')) throw new Error('question did not sync');
       } finally { window.SYNC_MOCK = null; }
+    },
+    async practice() {
+      await seed(); await tab('practice'); setLang('en');
+      await click('#pNew', 'You make a question once.');
+      await type('#pq', 'What do you want to drink?');
+      await type('#pk', 'drink, thirsty', 'Words he can find it by.');
+      await point('#pa', 'The answer it says: “I want …”.', 1200);
+      for (const w of ['juice', 'water', 'milk']) {
+        await type('#ps', w, 'Add a choice: ' + w + '.'); await waitFor(() => document.querySelector('#pRes button'));
+        await sleep(500); await click('#pRes button');
+      }
+      await click('#pSave', 'Save.');
+      cap('You ask out loud: “What do you want to drink?”');
+      await sleep(1500);
+      await type('#pfind', 'drink', 'He types a word from the question…');
+      await click('#pList .qrow', '…and opens it. The app reads the question.');
+      await sleep(1800);
+      await click('#psCards .picto:nth-child(2)', 'He picks one: it says “I want …”.', 900); await sleep(2200);
+      await click('#psAgain', 'Again: the choices shuffle, he practises once more.'); await sleep(1800);
+      await click('#psCards .picto:nth-child(1)', null, 900); await sleep(2000);
+      await click('#psDone', 'Done.');
+      await type('#pfind', 'fruit', 'A word with no question yet…');
+      await click('#pList .qrow:last-child', '…makes one on the spot from pictures.'); await sleep(1800);
+      await waitFor(() => document.querySelector('#psCards .picto'));
+      await click('#psCards .picto:nth-child(3)', null, 900); await sleep(2000);
+      await click('#psDone', 'Done.');
+    },
+    async child() {
+      await seed(); setLang('en');
+      const ids = await Promise.all(['juice', 'water', 'milk'].map(w => arasaac(w, 'en')));
+      questions = [{ id: 'qdemo', question: 'What do you want to drink?', keys: 'drink', answer: 'I want', updated: Date.now(), choices: ['juice', 'water', 'milk'].map((w, i) => ({ label: w, pic: { type: 'arasaac', id: ids[i] } })) }];
+      save(true);
+      await tab('choose'); await click('[data-mode=firstthen]', 'Parent screen: set up a First – Then board…');
+      choice = []; renderChoose();
+      await click('#chooseGrid .sel:nth-child(3) .picto', null, 500); await click('#chooseGrid .sel:nth-child(1) .picto', null, 500);
+      await click('#toKid', '…and put it on the child screen.');
+      await click('#toChild', 'Switch this device to the child screen.');
+      await point('#ktiles', 'The child screen: three big picture buttons, nothing else.', 2200);
+      await click('#ktiles .ktile:nth-child(1)', 'My cards…');
+      await click('#boardGrid .tile:nth-child(2) .picto', 'Tap a card to hear it. No Edit or Delete here.', 900); await sleep(1500);
+      await type('#find', 'blue', 'He can search his cards…'); await sleep(900);
+      await type('#find', '', null);
+      await click('#kidCore button:nth-child(3)', 'YES · NO · MORE · AGAIN are always at the bottom.', 900); await sleep(1000);
+      await click('#kidHome', 'The big Home button.');
+      await click('#ktiles .ktile:nth-child(2)', 'Questions…');
+      await type('#pfind', 'drink', 'You ask, he types a word…');
+      await click('#pList .qrow', '…opens it…'); await sleep(1600);
+      await click('#psCards .picto:nth-child(1)', '…and picks.', 900); await sleep(2000);
+      await click('#psDone', null); await click('#kidHome', null);
+      await click('#ktiles .ktile:nth-child(3)', 'Now: the board you sent him.'); await sleep(2400);
+      await click('#stageCards .ft:first-child .picto', 'FIRST done → THEN lights up.', 900); await sleep(2200);
+      await click('#stageClose', 'Close goes back home.');
+      const lock = document.getElementById('kidLock');
+      await point(lock, 'Grown-ups: hold the lock for 3 seconds to get back to the parent screen.', 900);
+      lock.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+      await sleep(3400);
+      if (mode !== 'parent') throw new Error('lock did not open the parent screen');
+      await point('header', 'Parent screen again.', 1500);
     },
     async print() {
       await seed(); await tab('print');

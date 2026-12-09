@@ -95,6 +95,40 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 footer{margin-top:40px;font-size:12px;color:var(--sec);text-align:center}
 footer a{color:inherit}
 [hidden]{display:none!important}
+#kidbar{display:none}
+body.child header,body.child footer,body.child #boardTools,body.child #syncState,body.child #syncPanel,body.child #quickWrap,body.child #boardHint,
+body.child .tile .tools,body.child .tile .mic,body.child #pNew,body.child #pEdit,body.child #pHint,body.child .qrow .link{display:none!important}
+body.child #kidbar{display:flex;position:sticky;top:0;z-index:5;padding:14px 20px;background:var(--bg)}
+body.child.home #kidbar{display:none}
+#kidHome{display:flex;align-items:center;gap:12px;border:0;border-radius:22px;padding:12px 26px 12px 18px;background:var(--blue);color:#fff;font-size:28px;font-weight:800;cursor:pointer}
+#kidhome{min-height:100vh;display:flex;flex-direction:column;padding:24px;gap:20px}
+.ktiles{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px}
+.ktile{border:0;border-radius:36px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;min-height:38vh;transition:transform .15s}
+.ktile:active{transform:scale(.96)}
+.ktile .kpics{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:100%}
+.ktile .kpics img{width:clamp(70px,11vw,120px);height:clamp(70px,11vw,120px);object-fit:contain;background:#fff;border-radius:20px;padding:6px}
+.ktile .kq{font-size:clamp(80px,14vw,140px);font-weight:900;line-height:1}
+.ktile b{font-size:clamp(30px,5vw,48px);font-weight:800}
+#kidLock{align-self:flex-end;position:relative;border:0;background:var(--fill);color:var(--sec);border-radius:999px;padding:10px 18px 10px 44px;font-size:13px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+#kidLockRing{position:absolute;left:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:conic-gradient(var(--blue) var(--p,0%),var(--sep) 0)}
+body.child .board{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:26px;padding-bottom:140px}
+body.child #find{font-size:30px!important}
+body.child .qrow{padding:20px}
+body.child .qrow .qt{font-size:28px}
+body.child .qrow img{width:72px;height:72px}
+#kidCore{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:14px;background:var(--bg);box-shadow:0 -1px 0 var(--sep)}
+#pStage .btn,#stage #stageClose{font-size:24px;padding:16px 30px;border-radius:20px}
+#pStage{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px}
+.pq-top{display:flex;align-items:center;gap:14px;max-width:90vw}
+.pq-text{font-size:clamp(26px,5vw,48px);font-weight:800;text-align:center;line-height:1.15}
+.pq-msg{font-size:clamp(22px,4vw,36px);font-weight:700;color:var(--green);min-height:1.3em;text-align:center}
+.qrow{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer}
+.qrow+.qrow{border-top:.5px solid var(--sep)}
+.qrow .qt{flex:1;font-size:20px;font-weight:600}
+.qrow .qt small{display:block;font-size:13px;font-weight:400;color:var(--sec)}
+.qrow img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px}
+.picked .p input{position:absolute;left:0;right:0;bottom:-26px;width:100%;font-size:12px;border:0;background:var(--fill);border-radius:6px;padding:2px 4px;text-align:center}
+.picked .p{margin-bottom:26px}
 #stage{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px}
 .stage-cards{display:flex;gap:4vw;justify-content:center;align-items:center;width:100%;flex-wrap:wrap}
 .stage-cards .picto{width:min(40vh,22vw);min-width:160px;cursor:pointer;transition:transform .2s,opacity .2s}
@@ -127,6 +161,14 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
+<div id="kidbar">
+  <button id="kidHome" aria-label="Home"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg><span>Home</span></button>
+</div>
+<div id="kidhome" hidden>
+  <div class="ktiles" id="ktiles"></div>
+  <button id="kidLock" aria-label="Hold for 3 seconds to open the parent screen"><span id="kidLockRing"></span>Grown-ups: hold</button>
+</div>
+<div class="core" id="kidCore" hidden></div>
 <div class="wrap">
   <header>
     <h1>Pictos</h1>
@@ -134,8 +176,10 @@ footer a{color:inherit}
       <button data-tab="make" class="on">Make</button>
       <button data-tab="board">Board</button>
       <button data-tab="choose">Choose</button>
+      <button data-tab="practice">Practice</button>
       <button data-tab="print">Print</button>
     </div>
+    <button class="btn small primary" id="toChild">Child screen</button>
   </header>
 
   <!-- MAKE -->
@@ -200,7 +244,7 @@ footer a{color:inherit}
       <div class="group" style="margin-bottom:20px"><div class="results" id="quick"></div></div>
     </div>
     <div class="board" id="boardGrid"></div>
-    <div style="display:flex;gap:10px;justify-content:center;margin-top:32px">
+    <div id="boardTools" style="display:flex;gap:10px;justify-content:center;margin-top:32px">
       <button class="btn small" id="syncBtn">Sync</button>
       <button class="btn small" id="backup">Save a backup</button>
       <button class="btn small" id="restoreBtn">Restore a backup</button>
@@ -233,7 +277,38 @@ footer a{color:inherit}
     <div class="board" id="chooseGrid"></div>
     <div style="display:flex;justify-content:center;gap:12px;margin-top:24px;align-items:center">
       <span class="hint" style="margin:0" id="chooseCount"></span>
-      <button class="btn primary" id="showBtn">Show</button>
+      <button class="btn" id="showBtn">Show here</button>
+      <button class="btn primary" id="toKid">Put on child screen</button>
+    </div>
+  </section>
+
+  <!-- PRACTICE -->
+  <section id="practice" hidden>
+    <div class="group"><div class="row"><input id="pfind" type="search" class="big-input" placeholder="🔍 What is the question about?" autocomplete="off"></div></div>
+    <p class="hint" id="pHint">You ask the question out loud. Your child types a word from it, opens the question and picks an answer.</p>
+    <div class="group" id="pList" style="margin-top:12px"></div>
+    <div style="display:flex;justify-content:center;margin-top:20px"><button class="btn small" id="pNew">New question</button></div>
+    <div id="pEdit" hidden style="max-width:720px;margin:8px auto 0">
+      <h2 id="pEditTitle">New question</h2>
+      <div class="group">
+        <div class="row"><label>Question</label><input id="pq" type="text" placeholder="What do you want to drink?" maxlength="80" autocomplete="off"></div>
+        <div class="row"><label>Find it by</label><input id="pk" type="text" placeholder="drink, thirsty" autocomplete="off"></div>
+        <div class="row"><label>Answer starts</label><input id="pa" type="text" placeholder="I want" maxlength="30" autocomplete="off"></div>
+      </div>
+      <h2>Choices (2 to 4)</h2>
+      <div class="group">
+        <div class="picked" id="pPicked"></div>
+        <div class="row"><input id="ps" type="search" placeholder="Search pictures for a choice, like: juice" autocomplete="off"></div>
+        <div class="results" id="pRes"></div>
+      </div>
+      <p class="hint">Or tap one of your own cards:</p>
+      <div class="results" id="pCards"></div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn primary" id="pSave" style="flex:1">Save question</button>
+        <button class="btn" id="pCancel">Cancel</button>
+        <button class="btn danger" id="pDel">Delete</button>
+      </div>
+      <p class="hint" id="pErr" style="color:var(--red)"></p>
     </div>
   </section>
 
@@ -258,6 +333,12 @@ footer a{color:inherit}
 </div>
 
 <div id="printSheet"></div>
+<div id="pStage" hidden>
+  <div class="pq-top"><div class="pq-text" id="psQ"></div><button class="btn small" id="psSay" aria-label="Say the question">🔊</button></div>
+  <div class="stage-cards" id="psCards"></div>
+  <div class="pq-msg" id="psMsg"></div>
+  <div style="display:flex;gap:12px"><button class="btn" id="psAgain">Again</button><button class="btn" id="psDone">Done</button></div>
+</div>
 <div id="stage" hidden><div class="stage-cards" id="stageCards"></div><div class="core" id="core"></div><button class="btn" id="stageClose">Close</button></div>
 <div class="toast" id="toast"></div>
 
@@ -290,11 +371,12 @@ let selected = new Set(cards.map(c => c.id));
 
 function blank(){ return {id:null, phrase:'', pics:[], cat:'social', top:false, audio:null}; }
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+let questions = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.q')) || []; } catch(e){ return []; } })();
 let meta = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.meta')) || {}; } catch(e){ return {}; } })();
 meta.deleted = meta.deleted || {}; meta.orderAt = meta.orderAt || 0;
 function save(quiet){
   try {
-    localStorage.setItem(KEY, JSON.stringify(cards)); localStorage.setItem(KEY + '.meta', JSON.stringify(meta));
+    localStorage.setItem(KEY, JSON.stringify(cards)); localStorage.setItem(KEY + '.q', JSON.stringify(questions)); localStorage.setItem(KEY + '.meta', JSON.stringify(meta));
     if (!quiet && window.Sync) Sync.soon();
     return true;
   }
@@ -329,10 +411,11 @@ function speak(c, el){
 $('#tabs').onclick = e => {
   const t = e.target.dataset.tab; if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['make','board','choose','print'].forEach(id => $('#'+id).hidden = id !== t);
+  ['make','board','choose','practice','print'].forEach(id => $('#'+id).hidden = id !== t);
   if (t === 'board') renderBoard();
   if (t === 'print') renderPrint();
   if (t === 'choose') renderChoose();
+  if (t === 'practice') renderPractice();
 };
 
 /* ---------- make ---------- */
@@ -467,6 +550,7 @@ let suppressClick = false, quickTimer, quickId = 0;
 function renderBoard(flashId){
   const g = $('#boardGrid'), f = $('#find').value.trim().toLowerCase();
   const list = f ? cards.filter(c => c.phrase.toLowerCase().includes(f)) : cards;
+  if (mode === 'child' && f && !list.length){ g.innerHTML = '<div class="empty" style="grid-column:1/-1;font-size:28px">No card yet. Ask a grown-up to make it.</div>'; return; }
   $('#boardHint').textContent = f ? (list.length ? 'Your cards with “' + $('#find').value.trim() + '”.' : 'None of your cards has that yet. Make one below.') : 'Tap a card to hear it. Drag a card to move it.';
   if (!cards.length && !f){ g.innerHTML = '<div class="empty" style="grid-column:1/-1">No cards yet. Type a word above to make one now.</div>'; return; }
   g.replaceChildren(...list.map(c => {
@@ -488,7 +572,7 @@ $('#find').oninput = () => {
   renderBoard();
   clearTimeout(quickTimer);
   const v = $('#find').value.trim();
-  if (!v){ $('#quickWrap').hidden = true; return; }
+  if (!v || mode === 'child'){ $('#quickWrap').hidden = true; return; }
   quickTimer = setTimeout(() => quickSearch(v), 350);
 };
 async function quickSearch(v){
@@ -627,6 +711,238 @@ function showStage(){
 }
 $('#showBtn').onclick = showStage;
 $('#stageClose').onclick = () => { $('#stage').hidden = true; };
+$('#toKid').onclick = () => {
+  meta.board = {type: chooseMode, ids: choice.slice(), at: Date.now()};
+  if (save()) toast('On the child screen now, under Now.');
+};
+
+/* ---------- child screen ---------- */
+const MODEKEY = DEMO ? 'pictos.mode.demo' : 'pictos.mode';
+let mode = localStorage.getItem(MODEKEY) || 'parent';
+function coreButtons(el){
+  el.replaceChildren(...CORE.map(([w, ic, col, l]) => {
+    const b = document.createElement('button'); b.style.background = col; b.textContent = ic + ' ' + w;
+    b.onclick = () => { b.classList.add('say'); setTimeout(() => b.classList.remove('say'), 180); speak({phrase: w.toLowerCase(), lang: l}); };
+    return b;
+  }));
+}
+function nowBoard(){
+  const b = meta.board; if (!b || !b.ids) return null;
+  const ids = b.ids.filter(id => cards.some(c => c.id === id));
+  if (b.type === 'firstthen' ? ids.length !== 2 : ids.length < 1) return null;
+  return {type: b.type, ids};
+}
+function kidTile(color, label, pics, big, go){
+  const t = document.createElement('button'); t.className = 'ktile'; t.style.background = color;
+  const k = document.createElement('div'); k.className = 'kpics';
+  if (big){ k.className = 'kq'; k.textContent = big; }
+  else pics.slice(0, 4).forEach(p => { const im = new Image(); im.src = picSrc(p, 300); im.alt = ''; k.append(im); });
+  const b = document.createElement('b'); b.textContent = label;
+  t.append(k, b); t.onclick = go; return t;
+}
+function renderKidHome(){
+  const tiles = [kidTile('#007aff', 'My cards', cards.map(c => c.pics[0]).filter(Boolean), cards.length ? '' : '★', () => kidGo('board'))];
+  const q = questions[0];
+  tiles.push(kidTile('#ff9500', 'Questions', [], '?', () => kidGo('practice')));
+  const nb = nowBoard();
+  if (nb) tiles.push(kidTile('#34c759', nb.type === 'firstthen' ? (lang === 'nl' ? 'Eerst – Dan' : 'First – Then') : 'Choose', nb.ids.map(id => cards.find(c => c.id === id).pics[0]).filter(Boolean), '', () => kidGo('now')));
+  $('#ktiles').replaceChildren(...tiles);
+}
+function kidGo(screen){
+  ['make','board','choose','practice','print'].forEach(id => $('#' + id).hidden = !(mode === 'child' ? id === screen : false));
+  $('#stage').hidden = true; $('#pStage').hidden = true;
+  document.body.classList.toggle('home', screen === 'home');
+  $('#kidhome').hidden = screen !== 'home';
+  $('#kidCore').hidden = screen !== 'board';
+  $('.wrap').hidden = screen === 'home';
+  if (screen === 'home') renderKidHome();
+  if (screen === 'board'){ $('#find').value = ''; renderBoard(); coreButtons($('#kidCore')); }
+  if (screen === 'practice'){ $('#pfind').value = ''; renderPractice(); }
+  if (screen === 'now'){
+    const nb = nowBoard(); if (!nb) return kidGo('home');
+    $('.wrap').hidden = true; choice = nb.ids.slice(); chooseMode = nb.type; $('#coreOn').checked = true; showStage();
+  }
+  window.scrollTo(0, 0);
+}
+function setMode(m){
+  mode = m; try { localStorage.setItem(MODEKEY, m); } catch(e){}
+  document.body.classList.toggle('child', m === 'child');
+  if (m === 'child') kidGo('home');
+  else {
+    document.body.classList.remove('home'); $('#kidhome').hidden = true; $('#kidCore').hidden = true; $('.wrap').hidden = false;
+    $('#stage').hidden = true; $('#pStage').hidden = true;
+    document.querySelector('#tabs button.on').click();
+  }
+}
+$('#toChild').onclick = () => setMode('child');
+$('#kidHome').onclick = () => kidGo('home');
+// in child mode, closing a big screen goes home
+$('#stageClose').addEventListener('click', () => { if (mode === 'child') kidGo('home'); });
+$('#psDone').addEventListener('click', () => { if (mode === 'child') kidGo('practice'); });
+// grown-up lock: hold 3 seconds
+(() => {
+  const btn = $('#kidLock'), ring = $('#kidLockRing'); let t0 = 0, raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); t0 = 0; ring.style.setProperty('--p', '0%'); };
+  const tick = () => {
+    const p = Math.min(1, (performance.now() - t0) / 3000);
+    ring.style.setProperty('--p', (p * 100) + '%');
+    if (p >= 1){ stop(); setMode('parent'); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); t0 = performance.now(); raf = requestAnimationFrame(tick); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+})();
+
+/* ---------- practice ---------- */
+let pEditing = null, pAutoId = 0;
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function qMatches(q, f){
+  if (!f) return true;
+  const hay = (q.question + ' ' + (q.keys || '') + ' ' + q.choices.map(c => c.label).join(' ')).toLowerCase();
+  return f.split(/\s+/).every(w => hay.includes(w));
+}
+function renderPractice(){
+  const f = $('#pfind').value.trim().toLowerCase(), list = questions.filter(q => qMatches(q, f)), box = $('#pList');
+  box.replaceChildren(...list.map(q => {
+    const r = document.createElement('div'); r.className = 'qrow';
+    r.innerHTML = '<div class="qt"></div>';
+    r.querySelector('.qt').textContent = q.question;
+    const sm = document.createElement('small'); sm.textContent = q.choices.map(c => c.label).join(' · '); r.querySelector('.qt').append(sm);
+    q.choices.slice(0, 4).forEach(c => { const im = new Image(); im.src = picSrc(c.pic, 300); im.alt = ''; r.append(im); });
+    const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Edit';
+    ed.onclick = e => { e.stopPropagation(); editQuestion(q); };
+    r.append(ed);
+    r.onclick = () => playQuestion(q);
+    return r;
+  }));
+  if (f && !(mode === 'child' && list.length)){
+    const auto = document.createElement('div'); auto.className = 'qrow';
+    auto.innerHTML = '<div class="qt"></div>';
+    auto.querySelector('.qt').textContent = 'Pick from pictures of “' + $('#pfind').value.trim() + '”';
+    const sm = document.createElement('small'); sm.textContent = list.length ? 'Or choose from the picture library' : 'No question with that word yet: choose from the picture library'; auto.querySelector('.qt').append(sm);
+    auto.onclick = () => autoQuestion($('#pfind').value.trim());
+    box.append(auto);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="empty">No questions yet. Make one with New question.</div>';
+}
+$('#pfind').oninput = renderPractice;
+
+async function autoQuestion(word){
+  const id = ++pAutoId;
+  $('#pHint').textContent = 'Looking for pictures…';
+  let list = [];
+  try { const r = await fetch('https://api.arasaac.org/v1/pictograms/' + lang + '/search/' + encodeURIComponent(word.split(/\s+/).pop())); if (r.ok) list = await r.json(); } catch(e){}
+  if (id !== pAutoId) return;
+  $('#pHint').textContent = 'You ask the question out loud. Your child types a word from it, opens the question and picks an answer.';
+  const seen = new Set(), ch = [];
+  for (const p of list){
+    const w = word.split(/\s+/).pop().toLowerCase(), ks = (p.keywords || []).map(k => k.keyword).filter(Boolean);
+    const label = ks.find(k => k.toLowerCase() !== w && !k.toLowerCase().includes(w + ' ')) || ks[0] || word;
+    if (seen.has(label.toLowerCase())) continue; seen.add(label.toLowerCase());
+    ch.push({label, pic: {type: 'arasaac', id: p._id}});
+    if (ch.length === 4) break;
+  }
+  if (ch.length < 2){ toast('Not enough pictures for that word. Try another word.'); return; }
+  playQuestion({question: 'Which ' + word + '?', answer: 'I want', choices: ch});
+}
+
+let pCurrent = null;
+function playQuestion(q){
+  pCurrent = q;
+  $('#psQ').textContent = q.question;
+  $('#psMsg').textContent = '';
+  const order = q.choices.slice().sort(() => Math.random() - .5), box = $('#psCards');
+  box.className = 'stage-cards';
+  box.replaceChildren(...order.map(c => {
+    const p = cardEl({phrase: c.label, pics: [c.pic], cat: 'none'});
+    p.onclick = () => {
+      box.classList.add('picked');
+      box.querySelectorAll('.picto').forEach(x => x.classList.toggle('chosen', x === p));
+      const ans = ((q.answer || 'I want') + ' ' + c.label).trim();
+      $('#psMsg').textContent = '✓ ' + ans;
+      speak({phrase: ans, lang});
+    };
+    return p;
+  }));
+  $('#pStage').hidden = false;
+  speak({phrase: q.question, lang});
+}
+$('#psSay').onclick = () => pCurrent && speak({phrase: pCurrent.question, lang});
+$('#psAgain').onclick = () => pCurrent && playQuestion(pCurrent);
+$('#psDone').onclick = () => { $('#pStage').hidden = true; };
+
+/* question editor */
+let pDraft = null;
+function editQuestion(q){
+  pEditing = q ? q.id : null;
+  pDraft = q ? JSON.parse(JSON.stringify(q)) : {question: '', keys: '', answer: 'I want', choices: []};
+  $('#pq').value = pDraft.question; $('#pk').value = pDraft.keys || ''; $('#pa').value = pDraft.answer || '';
+  $('#ps').value = ''; $('#pRes').innerHTML = ''; $('#pErr').textContent = '';
+  $('#pEditTitle').textContent = q ? 'Edit question' : 'New question';
+  $('#pDel').hidden = !q;
+  $('#pEdit').hidden = false;
+  renderPPicked(); renderPCards();
+  $('#pEdit').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function renderPPicked(){
+  const pk = $('#pPicked');
+  if (!pDraft.choices.length){ pk.innerHTML = '<span class="hint" style="margin:0">Search below, or tap one of your cards.</span>'; return; }
+  pk.replaceChildren(...pDraft.choices.map((c, i) => {
+    const d = document.createElement('div'); d.className = 'p';
+    const im = new Image(); im.src = picSrc(c.pic, 300);
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Remove';
+    x.onclick = () => { pDraft.choices.splice(i, 1); renderPPicked(); };
+    const inp = document.createElement('input'); inp.value = c.label; inp.setAttribute('aria-label', 'Name of this choice');
+    inp.oninput = () => { c.label = inp.value; };
+    d.append(im, x, inp); return d;
+  }));
+}
+function addChoice(c){
+  if (pDraft.choices.length >= 4){ toast('A question has up to 4 choices.'); return; }
+  pDraft.choices.push(c); renderPPicked();
+}
+function renderPCards(){
+  $('#pCards').replaceChildren(...cards.filter(c => c.pics.length).map(c => {
+    const b = document.createElement('button'); b.title = c.phrase;
+    const im = new Image(); im.src = picSrc(c.pics[0], 300); im.alt = c.phrase; b.append(im);
+    b.onclick = () => addChoice({label: c.phrase, pic: c.pics[0]});
+    return b;
+  }));
+}
+let psTimer, psId = 0;
+$('#ps').oninput = () => { clearTimeout(psTimer); psTimer = setTimeout(async () => {
+  const v = $('#ps').value.trim(), id = ++psId, box = $('#pRes');
+  if (!v){ box.innerHTML = ''; return; }
+  let list = [];
+  try { const r = await fetch('https://api.arasaac.org/v1/pictograms/' + lang + '/search/' + encodeURIComponent(v)); if (r.ok) list = await r.json(); } catch(e){}
+  if (id !== psId) return;
+  if (!list.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">Nothing for that word.</div>'; return; }
+  box.replaceChildren(...list.slice(0, 24).map(p => {
+    const b = document.createElement('button');
+    const im = new Image(); im.loading = 'lazy'; im.src = picSrc({type: 'arasaac', id: p._id}, 300); im.alt = ''; b.append(im);
+    b.onclick = () => addChoice({label: v, pic: {type: 'arasaac', id: p._id}});
+    return b;
+  }));
+}, 350); };
+$('#pNew').onclick = () => editQuestion(null);
+$('#pCancel').onclick = () => { $('#pEdit').hidden = true; };
+$('#pDel').onclick = () => {
+  if (!pEditing || !confirm('Delete this question?')) return;
+  questions = questions.filter(q => q.id !== pEditing); meta.deleted[pEditing] = Date.now();
+  save(); $('#pEdit').hidden = true; renderPractice();
+};
+$('#pSave').onclick = () => {
+  pDraft.question = $('#pq').value.trim(); pDraft.keys = $('#pk').value.trim(); pDraft.answer = $('#pa').value.trim();
+  pDraft.choices = pDraft.choices.filter(c => c.label.trim());
+  if (!pDraft.question){ $('#pErr').textContent = 'Write the question first.'; return; }
+  if (pDraft.choices.length < 2){ $('#pErr').textContent = 'Add at least 2 choices.'; return; }
+  pDraft.updated = Date.now();
+  if (pEditing){ pDraft.id = pEditing; questions = questions.map(q => q.id === pEditing ? pDraft : q); }
+  else { pDraft.id = 'q' + Date.now().toString(36); questions.push(pDraft); }
+  if (!save()) return;
+  toast('Question saved'); $('#pEdit').hidden = true; renderPractice();
+};
 
 /* ---------- print ---------- */
 function renderPrint(){
@@ -676,15 +992,15 @@ window.Sync = (() => {
       const g = list.find(x => x.files && x.files[FILE]); if (g) return g.id;
       if (list.length < 100) break;
     }
-    const g = await api('POST', '/gists', {public: false, description: 'Pictos cards (synced by the Pictos app)', files: {[FILE]: {content: JSON.stringify({cards: [], deleted: {}, orderAt: 0})}}});
+    const g = await api('POST', '/gists', {public: false, description: 'Pictos cards (synced by the Pictos app)', files: {[FILE]: {content: JSON.stringify({cards: [], questions: [], deleted: {}, orderAt: 0})}}});
     return g.id;
   }
   async function pull(){
     const g = await api('GET', '/gists/' + gist), f = g.files && g.files[FILE];
-    if (!f) return {cards: [], deleted: {}, orderAt: 0};
+    if (!f) return {cards: [], questions: [], deleted: {}, orderAt: 0};
     let text = f.content;
     if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, {cache: 'no-store'})).text();
-    try { const d = JSON.parse(text); return {cards: d.cards || [], deleted: d.deleted || {}, orderAt: d.orderAt || 0}; } catch(e){ return {cards: [], deleted: {}, orderAt: 0}; }
+    try { const d = JSON.parse(text); return {board: d.board || null, cards: d.cards || [], questions: d.questions || [], deleted: d.deleted || {}, orderAt: d.orderAt || 0}; } catch(e){ return {cards: [], questions: [], deleted: {}, orderAt: 0}; }
   }
   function merge(L, R){
     const del = {...R.deleted}; for (const k in L.deleted) del[k] = Math.max(del[k] || 0, L.deleted[k]);
@@ -694,20 +1010,24 @@ window.Sync = (() => {
     for (const [id, c] of [...map]) if (del[id] && del[id] >= (c.updated || 0)) map.delete(id);
     const first = (L.orderAt || 0) >= (R.orderAt || 0) ? L : R, second = first === L ? R : L, seen = new Set(), out = [];
     for (const c of [...first.cards, ...second.cards]) if (!seen.has(c.id) && map.has(c.id)){ seen.add(c.id); out.push(map.get(c.id)); }
-    return {cards: out, deleted: del, orderAt: Math.max(L.orderAt || 0, R.orderAt || 0)};
+    const qm = new Map();
+    for (const q of [...(R.questions || []), ...(L.questions || [])]){ const o = qm.get(q.id); if (!o || (q.updated || 0) > (o.updated || 0)) qm.set(q.id, q); }
+    for (const [id, q] of [...qm]) if (del[id] && del[id] >= (q.updated || 0)) qm.delete(id);
+    const board = ((L.board && L.board.at) || 0) >= ((R.board && R.board.at) || 0) ? (L.board || null) : (R.board || null);
+    return {cards: out, questions: [...qm.values()], board, deleted: del, orderAt: Math.max(L.orderAt || 0, R.orderAt || 0)};
   }
-  const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify(d.deleted) + d.orderAt;
+  const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify((d.questions || []).map(q => [q.id, q.updated || 0]).sort()) + ((d.board && d.board.at) || 0) + JSON.stringify(d.deleted) + d.orderAt;
   async function run(){
     if (!on()) { state('Sync is off: cards stay on this device.'); return; }
     if (busy){ again = true; return; }
     busy = true; state('Syncing…');
     try {
       if (!gist){ gist = await findOrMake(); if (!DEMO) localStorage.setItem(GK, gist); }
-      const remote = await pull(), local = {cards, deleted: meta.deleted, orderAt: meta.orderAt};
+      const remote = await pull(), local = {cards, questions, board: meta.board || null, deleted: meta.deleted, orderAt: meta.orderAt};
       const m = merge(local, remote);
       if (sig(m) !== sig(local)){
         const known = new Set(cards.map(c => c.id));
-        cards = m.cards; meta.deleted = m.deleted; meta.orderAt = m.orderAt;
+        cards = m.cards; questions = m.questions; meta.board = m.board; meta.deleted = m.deleted; meta.orderAt = m.orderAt;
         cards.forEach(c => { if (!known.has(c.id)) selected.add(c.id); });
         save(true); refresh();
       }
@@ -719,7 +1039,9 @@ window.Sync = (() => {
     if (again){ again = false; setTimeout(run, 300); }
   }
   function refresh(){
-    if ($('#stage').hidden === false) return;
+    if ($('#stage').hidden === false || $('#pStage').hidden === false) return;
+    if (mode === 'child' && !$('#kidhome').hidden) renderKidHome();
+    if (!$('#practice').hidden && $('#pEdit').hidden) renderPractice();
     if (!$('#board').hidden && !$('#find').value.trim() && !document.querySelector('.tile.dragging')) renderBoard();
     if (!$('#choose').hidden) renderChoose();
     if (!$('#print').hidden) renderPrint();
@@ -740,6 +1062,7 @@ window.Sync = (() => {
 setLang(lang);
 renderDraft();
 Sync.run();
+if (mode === 'child') setMode('child');
 search('');
 </script>
 <script src="demo.js"></script>
