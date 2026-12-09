@@ -370,7 +370,7 @@ body.child .qrow img{width:72px;height:72px}
     </div>
   </section>
 
-  <footer>Pictograms: Sergio Palao, <a href="https://arasaac.org" target="_blank" rel="noopener">ARASAAC</a>, Government of Aragón (CC BY-NC-SA). Your cards stay in this browser.</footer>
+  <footer>Pictograms: Sergio Palao, <a href="https://arasaac.org" target="_blank" rel="noopener">ARASAAC</a>, Government of Aragón (CC BY-NC-SA); <a href="https://mulberrysymbols.org" target="_blank" rel="noopener">Mulberry Symbols</a> (CC BY-SA); <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a> (CC BY-SA 4.0). Your cards stay in this browser.</footer>
 </div>
 
 <div id="printSheet"></div>
@@ -516,29 +516,55 @@ $('#lang').onclick = e => { const l = e.target.dataset.lang; if (!l) return; set
 let searchTimer, searchId = 0;
 $('#q').oninput = e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 350); };
 
+/* picture search: ARASAAC first, then the free Mulberry and OpenMoji libraries */
+const LIBS = {};
+const libIndex = name => LIBS[name] || (LIBS[name] = fetch('libs/' + name + '.json').then(r => r.ok ? r.json() : null).catch(() => null));
+const reEsc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function wordHit(text, q){
+  const ws = q.toLowerCase().split(/\s+/).filter(Boolean);
+  return ws.length && ws.every(w => new RegExp('(^|[^a-z])' + reEsc(w) + '(s|es)?([^a-z]|$)').test(text));
+}
+// local words the libraries don't know
+const ALIAS = {sate: 'skewer', satay: 'skewer', saté: 'skewer', nutella: 'chocolate spread', pan: 'bread', bolo: 'cake', awa: 'water', lechi: 'milk'};
+async function findPics(q, l = lang, max = 40){
+  q = ALIAS[q.toLowerCase().trim()] || q;
+  const out = [], seen = new Set(); let offline = false;
+  try {
+    const r = await fetch(`https://api.arasaac.org/v1/pictograms/${l}/search/${encodeURIComponent(q)}`);
+    if (r.ok) for (const p of await r.json()){
+      const keys = (p.keywords || []).map(k => k.keyword).filter(Boolean);
+      out.push({label: keys[0] || q, keys, lib: 'ARASAAC', pic: {type: 'arasaac', id: p._id}});
+    }
+  } catch(e){ offline = true; }
+  const [m, o] = await Promise.all([libIndex('mulberry'), libIndex('openmoji')]);
+  const extra = [];
+  if (m) for (const n of m.names){ const t = n.replace(/_/g, ' ').toLowerCase(); if (wordHit(t, q)) extra.push({label: n.replace(/_/g, ' '), keys: [t], lib: 'Mulberry', pic: {type: 'url', src: m.base + encodeURIComponent(n) + '.svg'}}); }
+  if (o) for (const [h, t] of o.items){ if (wordHit(t, q)) extra.push({label: t.split(',')[0], keys: t.split(', '), lib: 'OpenMoji', pic: {type: 'url', src: o.base + h + '.svg'}}); }
+  extra.sort((a, b) => a.label.length - b.label.length);
+  const all = [...out, ...extra].filter(x => { const k = x.pic.id || x.pic.src; return !seen.has(k) && seen.add(k); });
+  // keep room for the free libraries when ARASAAC returns a lot
+  const free = all.filter(x => x.lib !== 'ARASAAC').slice(0, Math.ceil(max / 2));
+  const ara = all.filter(x => x.lib === 'ARASAAC').slice(0, max - free.length);
+  const list = [...ara, ...free];
+  list.offline = offline && !list.length;
+  return list;
+}
+function picButton(x, onPick){
+  const b = document.createElement('button'); b.title = x.label + ' (' + x.lib + ')';
+  const im = new Image(); im.loading = 'lazy'; im.src = picSrc(x.pic, 300); im.alt = x.label;
+  b.append(im); b.onclick = () => onPick(x); return b;
+}
+
 async function search(q, l = lang){
   const box = $('#results'), id = ++searchId;
   if (!q){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">Search for a word, or tap a phrase above.</div>'; $('#count').textContent=''; return; }
   box.innerHTML = '<div class="empty" style="grid-column:1/-1">Searching…</div>';
-  let list = [];
-  try {
-    const r = await fetch(`https://api.arasaac.org/v1/pictograms/${l}/search/${encodeURIComponent(q)}`);
-    if (r.ok) list = await r.json();
-  } catch(e){
-    if (id === searchId) box.innerHTML = '<div class="empty" style="grid-column:1/-1">Can’t reach the picto library. Check the internet, or use your own photo.</div>';
-    return;
-  }
+  const list = await findPics(q, l);
   if (id !== searchId) return;
-  list = list.slice(0, 40);
+  if (list.offline){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">Can’t reach the picto libraries. Check the internet, or use your own photo.</div>'; return; }
   $('#count').textContent = list.length ? `${list.length} found` : '';
-  if (!list.length){ box.innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing for “${q.replace(/[<>&]/g,'')}”. Try a simpler word, or another language.</div>`; return; }
-  box.replaceChildren(...list.map(p => {
-    const b = document.createElement('button');
-    b.title = (p.keywords && p.keywords[0] && p.keywords[0].keyword) || '';
-    const im = new Image(); im.loading = 'lazy'; im.src = picSrc({type:'arasaac', id:p._id}, 300); im.alt = b.title;
-    b.append(im); b.onclick = () => addPic({type:'arasaac', id:p._id});
-    return b;
-  }));
+  if (!list.length){ box.innerHTML = `<div class="empty" style="grid-column:1/-1">Nothing for “${q.replace(/[<>&]/g,'')}” in the three libraries. Try a simpler word, or use your own photo.</div>`; return; }
+  box.replaceChildren(...list.map(x => picButton(x, () => addPic(x.pic))));
 }
 
 $('#photoBtn').onclick = () => $('#photo').click();
@@ -626,24 +652,18 @@ async function quickSearch(v){
   const words = [v.split(/\s+/).pop(), v].filter((w, i, a) => w && a.indexOf(w) === i);
   let found = [];
   for (const w of words){
-    try { const r = await fetch(`https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(w)}`); if (r.ok) found = found.concat(await r.json()); } catch(e){}
+    found = found.concat(await findPics(w, lang, 18));
     if (found.length >= 12) break;
   }
   if (id !== quickId) return;
-  const seen = new Set(); found = found.filter(p => !seen.has(p._id) && seen.add(p._id)).slice(0, 18);
+  const seen = new Set(); found = found.filter(x => { const k = x.pic.id || x.pic.src; return !seen.has(k) && seen.add(k); }).slice(0, 24);
   if (!found.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">No picture for that word. Try another word.</div>'; return; }
-  box.replaceChildren(...found.map(p => {
-    const b = document.createElement('button');
-    const im = new Image(); im.src = picSrc({type:'arasaac', id:p._id}, 300); im.alt = '';
-    b.append(im);
-    b.onclick = () => {
-      const c = {id: Date.now().toString(36), phrase: v, pics: [{type:'arasaac', id:p._id}], cat: 'social', top: false, audio: null, lang, updated: Date.now()};
-      cards.push(c); selected.add(c.id); if (!save()) return;
-      speak(c); $('#find').value = ''; $('#quickWrap').hidden = true; renderBoard(c.id);
-      toast('Made “' + v + '”');
-    };
-    return b;
-  }));
+  box.replaceChildren(...found.map(x => picButton(x, () => {
+    const c = {id: Date.now().toString(36), phrase: v, pics: [x.pic], cat: 'social', top: false, audio: null, lang, updated: Date.now()};
+    cards.push(c); selected.add(c.id); if (!save()) return;
+    speak(c); $('#find').value = ''; $('#quickWrap').hidden = true; renderBoard(c.id);
+    toast('Made “' + v + '”');
+  })));
 }
 // drag to rearrange (mouse, pen and touch)
 $('#boardGrid').addEventListener('pointerdown', e => {
@@ -968,16 +988,15 @@ $('#pfind').oninput = renderPractice;
 async function autoQuestion(word){
   const id = ++pAutoId;
   $('#pHint').textContent = 'Looking for pictures…';
-  let list = [];
-  try { const r = await fetch('https://api.arasaac.org/v1/pictograms/' + lang + '/search/' + encodeURIComponent(word.split(/\s+/).pop())); if (r.ok) list = await r.json(); } catch(e){}
+  const list = await findPics(word.split(/\s+/).pop(), lang, 30);
   if (id !== pAutoId) return;
   $('#pHint').textContent = 'You ask the question out loud. Your child types a word from it, opens the question and picks an answer.';
   const seen = new Set(), ch = [];
-  for (const p of list){
-    const w = word.split(/\s+/).pop().toLowerCase(), ks = (p.keywords || []).map(k => k.keyword).filter(Boolean);
+  for (const x of list){
+    const w = word.split(/\s+/).pop().toLowerCase(), ks = x.keys.length ? x.keys : [x.label];
     const label = ks.find(k => k.toLowerCase() !== w && !k.toLowerCase().includes(w + ' ')) || ks[0] || word;
     if (seen.has(label.toLowerCase())) continue; seen.add(label.toLowerCase());
-    ch.push({label, pic: {type: 'arasaac', id: p._id}});
+    ch.push({label, pic: x.pic});
     if (ch.length === 4) break;
   }
   if (ch.length < 2){ toast('Not enough pictures for that word. Try another word.'); return; }
@@ -1051,16 +1070,10 @@ let psTimer, psId = 0;
 $('#ps').oninput = () => { clearTimeout(psTimer); psTimer = setTimeout(async () => {
   const v = $('#ps').value.trim(), id = ++psId, box = $('#pRes');
   if (!v){ box.innerHTML = ''; return; }
-  let list = [];
-  try { const r = await fetch('https://api.arasaac.org/v1/pictograms/' + lang + '/search/' + encodeURIComponent(v)); if (r.ok) list = await r.json(); } catch(e){}
+  const list = await findPics(v, lang, 24);
   if (id !== psId) return;
   if (!list.length){ box.innerHTML = '<div class="empty" style="grid-column:1/-1">Nothing for that word.</div>'; return; }
-  box.replaceChildren(...list.slice(0, 24).map(p => {
-    const b = document.createElement('button');
-    const im = new Image(); im.loading = 'lazy'; im.src = picSrc({type: 'arasaac', id: p._id}, 300); im.alt = ''; b.append(im);
-    b.onclick = () => addChoice({label: v, pic: {type: 'arasaac', id: p._id}});
-    return b;
-  }));
+  box.replaceChildren(...list.map(x => picButton(x, () => addChoice({label: v, pic: x.pic}))));
 }, 350); };
 $('#pNew').onclick = () => editQuestion(null);
 $('#pCancel').onclick = () => { $('#pEdit').hidden = true; };
