@@ -95,6 +95,30 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 footer{margin-top:40px;font-size:12px;color:var(--sec);text-align:center}
 footer a{color:inherit}
 [hidden]{display:none!important}
+#task{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:22px;padding:16px 20px 24px;overflow:auto}
+.t-top{align-self:stretch}
+.t-home{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:20px;padding:10px 22px 10px 16px;font-size:24px;font-weight:800;cursor:pointer;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--sep)}
+.t-cols{display:flex;gap:5vw;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.t-col{display:flex;flex-direction:column;align-items:center;gap:12px;transition:opacity .3s}
+.t-col h3{margin:0;font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:1px}
+.t-col .picto,.t-slot{width:min(34vh,36vw);min-width:150px}
+.t-slot{aspect-ratio:1/1.15;border:4px dashed var(--frame);border-radius:8%;background:none;color:var(--sec);font-size:clamp(70px,10vw,110px);font-weight:300;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.t-col .picto{cursor:pointer}
+.t-col.active .picto{box-shadow:0 0 0 6px var(--blue)}
+.t-col.wait{opacity:.45}
+.t-col.done{opacity:.35}
+.t-col.done h3::after{content:" ✓"}
+.t-disc{width:min(16vh,20vw);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--blue) var(--p,100%),var(--fill) 0);display:flex;align-items:center;justify-content:center}
+.t-disc span{background:var(--bg);border-radius:50%;width:62%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,2.4vw,24px);font-weight:700;font-variant-numeric:tabular-nums}
+.t-q{font-size:clamp(24px,4vw,40px);font-weight:800;text-align:center;max-width:900px;line-height:1.2;min-height:1.2em}
+.t-btns{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.t-btns button{border:0;border-radius:24px;min-width:170px;padding:20px 28px;font-size:clamp(24px,3.4vw,34px);font-weight:800;cursor:pointer;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 3px var(--sep);transition:transform .15s}
+.t-btns button:active{transform:scale(.94)}
+.t-btns button.main{box-shadow:inset 0 0 0 4px var(--blue)}
+.t-pick{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:24px}
+.t-pick-title{font-size:clamp(26px,4vw,40px);font-weight:800;text-align:center;margin-bottom:20px}
+.t-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px}
+.t-pick-grid .picto{cursor:pointer}
 :root{--frame:#d1d1d6}
 @media (prefers-color-scheme:dark){:root{--frame:#48484a}}
 .core button{background:var(--card)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--sep)}
@@ -170,6 +194,13 @@ body.child .qrow img{width:72px;height:72px}
 <div id="kidbar">
   <button id="kidHome" aria-label="Home"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg><span>Home</span></button>
 </div>
+<div id="task" hidden>
+  <div class="t-top"><button class="t-home" id="tHome" aria-label="Home"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button></div>
+  <div class="t-cols" id="tCols"></div>
+  <div class="t-q" id="tQ"></div>
+  <div class="t-btns" id="tBtns"></div>
+  <div class="t-pick" id="tPick" hidden><div class="t-pick-title" id="tPickTitle"></div><div class="t-pick-grid" id="tPickGrid"></div></div>
+</div>
 <div id="kidhome" hidden>
   <div class="ktiles" id="ktiles"></div>
   <button id="kidLock" aria-label="Hold for 3 seconds to open the parent screen"><span id="kidLockRing"></span>Grown-ups: hold</button>
@@ -225,6 +256,8 @@ body.child .qrow img{width:72px;height:72px}
         <div class="group" style="margin-top:16px">
           <div class="picked" id="picked"></div>
           <div class="row" hidden><label>Colour</label><div class="cats" id="cats"></div></div>
+          <div class="row"><label>Task time</label><span class="spacer"></span>
+            <div class="seg" id="tmin"><button data-min="">Default</button><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15</button><button data-min="20">20 min</button></div></div>
           <div class="row"><label>Text on top</label><span class="spacer"></span>
             <label class="switch" style="min-width:0"><input type="checkbox" id="top"><span></span></label></div>
           <div class="row">
@@ -276,6 +309,8 @@ body.child .qrow img{width:72px;height:72px}
     <div class="group" style="margin-bottom:16px">
       <div class="row"><label>Board</label><span class="spacer"></span>
         <div class="seg" id="chooseMode"><button data-mode="choice" class="on">Choice</button><button data-mode="firstthen">First – Then</button></div></div>
+      <div class="row"><label style="flex:1">Default task time</label>
+        <div class="seg" id="tdef"><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15 min</button></div></div>
       <div class="row"><label style="flex:1">YES · NO · MORE · AGAIN strip</label>
         <label class="switch" style="min-width:0"><input type="checkbox" id="coreOn" checked><span></span></label></div>
     </div>
@@ -439,6 +474,7 @@ function renderDraft(){
   });
   document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === draft.cat));
   $('#top').checked = draft.top;
+  document.querySelectorAll('#tmin button').forEach(b => b.classList.toggle('on', String(draft.minutes || '') === b.dataset.min));
   $('#rec').textContent = recorder ? '■ Stop' : (draft.audio ? '● Record again' : '● Record my voice');
   $('#recNote').hidden = !draft.audio;
   $('#recNote').innerHTML = draft.audio ? 'Your voice is saved on this card. <button class="link" id="dropRec" style="font-size:13px">Remove it</button>' : '';
@@ -719,6 +755,7 @@ $('#showBtn').onclick = showStage;
 $('#stageClose').onclick = () => { $('#stage').hidden = true; };
 $('#toKid').onclick = () => {
   meta.board = {type: chooseMode, ids: choice.slice(), at: Date.now()};
+  if (chooseMode === 'firstthen' && T.phase !== 'run'){ T.slots = [null, null]; T.phase = 'pick'; }
   if (save()) toast('On the child screen now, under Now.');
 };
 
@@ -732,6 +769,98 @@ function coreButtons(el){
     return b;
   }));
 }
+/* ---------- task sequences (First – Then) ---------- */
+$('#tmin').onclick = e => { const m = e.target.dataset.min; if (m === undefined) return; draft.minutes = m ? +m : null; renderDraft(); };
+function taskDefault(){ return meta.taskMin || 5; }
+function paintDefault(){ document.querySelectorAll('#tdef button').forEach(b => b.classList.toggle('on', +b.dataset.min === taskDefault())); }
+$('#tdef').onclick = e => { const m = +e.target.dataset.min; if (!m) return; meta.taskMin = m; save(); paintDefault(); };
+paintDefault();
+const T = {slots: [null, null], phase: 'pick', i: 0, end: 0, total: 0, timer: 0, lock: null};
+const taskMs = c => (window.TASK_MS || ((c && c.minutes) || taskDefault()) * 60000);
+const moreMs = () => (window.TASK_MS || taskDefault() * 60000);
+const tCard = i => cards.find(c => c.id === T.slots[i]);
+const W2 = () => lang === 'nl' ? {f: 'EERST', t: 'DAN', ask: (a, b) => 'Wil je eerst ' + a + ', dan ' + b + '?', go: (a, b) => 'Eerst ' + a + ', dan ' + b + '.', next: b => 'Klaar! Dan ' + b + '.', end: 'Helemaal klaar!', pickF: 'Wat eerst?', pickT: 'En dan?', more: 'Nog even!'}
+  : {f: 'FIRST', t: 'THEN', ask: (a, b) => 'Do you want to do ' + a + ' first, then ' + b + '?', go: (a, b) => 'First ' + a + ', then ' + b + '.', next: b => 'Done! Then ' + b + '.', end: 'All done!', pickF: 'What first?', pickT: 'And then?', more: 'A little more!'};
+function chime(){
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [660, 880, 1320].forEach((hz, k) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; o.connect(g); g.connect(ac.destination);
+      const t = ac.currentTime + k * .18; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.start(t); o.stop(t + .55); });
+  } catch(e){}
+}
+async function wake(on){
+  try { if (on && !T.lock && navigator.wakeLock) T.lock = await navigator.wakeLock.request('screen'); if (!on && T.lock){ T.lock.release(); T.lock = null; } } catch(e){}
+}
+function openTask(){
+  if (T.phase === 'pick' && !T.slots[0] && !T.slots[1]){
+    const b = meta.board;
+    if (b && b.type === 'firstthen' && b.ids && b.ids.every(id => cards.some(c => c.id === id))){ T.slots = b.ids.slice(0, 2); T.phase = 'ask'; }
+  }
+  $('#task').hidden = false; renderTask();
+  if (T.phase === 'ask') speak({phrase: W2().ask(tCard(0).phrase, tCard(1).phrase), lang});
+}
+function pickFor(i){
+  const w = W2();
+  $('#tPickTitle').textContent = i ? w.pickT : w.pickF;
+  $('#tPickGrid').replaceChildren(...cards.map(c => { const p = cardEl(c); p.onclick = () => {
+    T.slots[i] = c.id; $('#tPick').hidden = true; speak(c);
+    if (T.slots[0] && T.slots[1]){ T.phase = 'ask'; renderTask(); setTimeout(() => speak({phrase: w.ask(tCard(0).phrase, tCard(1).phrase), lang}), 900); }
+    else renderTask();
+  }; return p; }));
+  $('#tPick').hidden = false; $('#tPick').scrollTop = 0;
+}
+function fmt(ms){ const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s'; }
+function startTask(i){
+  T.i = i; T.phase = 'run'; T.total = taskMs(tCard(i)); T.end = Date.now() + T.total;
+  clearInterval(T.timer); T.timer = setInterval(tickTask, 250); wake(true); renderTask();
+}
+function tickTask(){
+  if (T.phase !== 'run') return;
+  const left = T.end - Date.now(), d = document.querySelector('#tCols .t-col.active .t-disc');
+  if (d){ d.style.setProperty('--p', Math.max(0, left / T.total * 100) + '%'); d.querySelector('span').textContent = fmt(left); }
+  if (left <= 0) finishTask();
+}
+function finishTask(){
+  chime();
+  if (T.i === 0){ speak({phrase: W2().next(tCard(1).phrase), lang}); startTask(1); }
+  else { clearInterval(T.timer); T.phase = 'done'; wake(false); renderTask(); speak({phrase: W2().end, lang}); }
+}
+function renderTask(){
+  const w = W2(), cols = $('#tCols');
+  cols.replaceChildren(...[0, 1].map(i => {
+    const col = document.createElement('div'); col.className = 't-col';
+    if (T.phase === 'run') col.classList.add(i === T.i ? 'active' : (i < T.i ? 'done' : 'wait'));
+    if (T.phase === 'done') col.classList.add('done');
+    const h = document.createElement('h3'); h.textContent = i ? w.t : w.f; col.append(h);
+    const c = tCard(i);
+    if (c){ const p = cardEl(c); p.onclick = () => { if (T.phase === 'pick' || T.phase === 'ask') pickFor(i); else speak(c); }; col.append(p); }
+    else { const b = document.createElement('button'); b.className = 't-slot'; b.textContent = '+'; b.setAttribute('aria-label', i ? w.pickT : w.pickF); b.onclick = () => pickFor(i); col.append(b); }
+    if (T.phase === 'run' && i === T.i){ const d = document.createElement('div'); d.className = 't-disc'; d.innerHTML = '<span></span>'; col.append(d); }
+    return col;
+  }));
+  const q = $('#tQ'), btns = $('#tBtns');
+  const btn = (label, fn, main) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; return b; };
+  btns.replaceChildren();
+  if (T.phase === 'pick') q.textContent = !T.slots[0] ? w.pickF : w.pickT;
+  if (T.phase === 'ask'){
+    q.textContent = w.ask(tCard(0).phrase, tCard(1).phrase);
+    btns.append(btn('✓ YES', () => { speak({phrase: w.go(tCard(0).phrase, tCard(1).phrase), lang}); startTask(0); }, true),
+                btn('✕ NO', () => { T.slots = [null, null]; T.phase = 'pick'; renderTask(); speak({phrase: lang === 'nl' ? 'Oké. Kies opnieuw.' : 'Okay. Choose again.', lang}); }));
+  }
+  if (T.phase === 'run'){
+    q.textContent = tCard(T.i).phrase;
+    btns.append(btn('+ MORE', () => { T.end += moreMs(); T.total += moreMs(); speak({phrase: w.more, lang}); tickTask(); }),
+                btn('✓ DONE', finishTask, true));
+  }
+  if (T.phase === 'done'){
+    q.textContent = w.end;
+    btns.append(btn('↻ AGAIN', () => { speak({phrase: w.go(tCard(0).phrase, tCard(1).phrase), lang}); startTask(0); }, true),
+                btn('Something new', () => { T.slots = [null, null]; T.phase = 'pick'; renderTask(); }));
+  }
+  tickTask();
+}
+$('#tHome').onclick = () => { $('#task').hidden = true; $('#tPick').hidden = true; if (mode === 'child') kidGo('home'); };
+
 function nowBoard(){
   const b = meta.board; if (!b || !b.ids) return null;
   const ids = b.ids.filter(id => cards.some(c => c.id === id));
@@ -750,13 +879,15 @@ function renderKidHome(){
   const tiles = [kidTile('#007aff', 'My cards', cards.map(c => c.pics[0]).filter(Boolean), cards.length ? '' : '★', () => kidGo('board'))];
   const q = questions[0];
   tiles.push(kidTile('#ff9500', 'Questions', [], '?', () => kidGo('practice')));
+  const ftPics = (T.slots[0] ? T.slots : ((meta.board && meta.board.type === 'firstthen' && meta.board.ids) || [])).map(id => cards.find(c => c.id === id)).filter(Boolean).map(c => c.pics[0]).filter(Boolean);
+  tiles.push(kidTile('', T.phase === 'run' ? (lang === 'nl' ? 'Bezig…' : 'Doing now') : (lang === 'nl' ? 'Eerst – Dan' : 'First – Then'), ftPics, ftPics.length ? '' : '1 → 2', () => openTask()));
   const nb = nowBoard();
-  if (nb) tiles.push(kidTile('#34c759', nb.type === 'firstthen' ? (lang === 'nl' ? 'Eerst – Dan' : 'First – Then') : 'Choose', nb.ids.map(id => cards.find(c => c.id === id).pics[0]).filter(Boolean), '', () => kidGo('now')));
+  if (nb && nb.type !== 'firstthen') tiles.push(kidTile('', 'Choose', nb.ids.map(id => cards.find(c => c.id === id).pics[0]).filter(Boolean), '', () => kidGo('now')));
   $('#ktiles').replaceChildren(...tiles);
 }
 function kidGo(screen){
   ['make','board','choose','practice','print'].forEach(id => $('#' + id).hidden = !(mode === 'child' ? id === screen : false));
-  $('#stage').hidden = true; $('#pStage').hidden = true;
+  $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true;
   document.body.classList.toggle('home', screen === 'home');
   $('#kidhome').hidden = screen !== 'home';
   $('#kidCore').hidden = screen !== 'board';
@@ -776,7 +907,7 @@ function setMode(m){
   if (m === 'child') kidGo('home');
   else {
     document.body.classList.remove('home'); $('#kidhome').hidden = true; $('#kidCore').hidden = true; $('.wrap').hidden = false;
-    $('#stage').hidden = true; $('#pStage').hidden = true;
+    $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true; $('#tPick').hidden = true;
     document.querySelector('#tabs button.on').click();
   }
 }

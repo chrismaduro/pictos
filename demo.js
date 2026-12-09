@@ -262,6 +262,39 @@
       if (mode !== 'parent') throw new Error('lock did not open the parent screen');
       await point('header', 'Parent screen again.', 1500);
     },
+    async tasks() {
+      await seed(); setLang('en'); window.TASK_MS = 6000;
+      meta.board = null; save(true); T.slots = [null, null]; T.phase = 'pick';
+      try {
+        await click('#toChild', 'Child screen. (Tasks last 6 seconds in this test, not 5 minutes.)');
+        await click('#ktiles .ktile:nth-child(3)', 'First – Then.');
+        await click('#tCols .t-col:nth-child(1) .t-slot', 'Tap FIRST…');
+        await click('#tPickGrid .picto:nth-child(3)', '…pick from your pictos: Reading.');
+        await click('#tCols .t-col:nth-child(2) .t-slot', 'Tap THEN…');
+        await click('#tPickGrid .picto:nth-child(1)', "…pick: Let's play.");
+        await point('#tQ', 'It asks: do you want to do this first, then that?', 3000);
+        await click('#tBtns button:nth-child(2)', 'He says NO: he can choose again.', 1200);
+        if (T.phase !== 'pick' || T.slots[0]) throw new Error('NO did not clear the choice');
+        await click('#tCols .t-col:nth-child(1) .t-slot', null, 400); await click('#tPickGrid .picto:nth-child(2)', 'Coloring first…', 500);
+        await click('#tCols .t-col:nth-child(2) .t-slot', null, 400); await click('#tPickGrid .picto:nth-child(1)', "…then Let's play.", 500);
+        await sleep(2500);
+        await click('#tBtns button:nth-child(1)', 'YES: the timer starts.', 900);
+        await point('#tCols .t-col.active .t-disc', 'The disc shrinks as time runs out.', 2500);
+        await click('#tBtns button:nth-child(1)', 'MORE adds time.', 900);
+        await point('#tCols .t-col.active .t-disc', null, 1500);
+        await click('#tBtns button:nth-child(2)', 'DONE (or the timer ends): a chime, and THEN starts.', 1500);
+        if (T.i !== 1) throw new Error('THEN did not start');
+        cap('Waiting for the THEN timer to run out…');
+        await waitFor(() => T.phase === 'done', 12000);
+        await point('#tQ', 'All done!', 2000);
+        await click('#tBtns button:nth-child(1)', 'AGAIN: the same sequence once more.', 1500);
+        if (T.phase !== 'run' || T.i !== 0) throw new Error('AGAIN did not restart');
+        await click('#tBtns button:nth-child(2)', null, 600); await click('#tBtns button:nth-child(2)', null, 600);
+        await click('#tBtns button:nth-child(2)', 'Something new: back to picking.', 900);
+        await click('#tHome', 'Home.');
+        T.slots = [null, null]; T.phase = 'pick';
+      } finally { window.TASK_MS = 0; }
+    },
     async print() {
       await seed(); await tab('print');
       await click('[data-size=s]', 'Small: 20 on an A4.'); await click('[data-size=l]', 'Large: 6 on an A4.'); await click('[data-size=m]', 'Medium: 12.');
