@@ -38,3 +38,7 @@ Cleared test cards/questions from the gist; added cards Chicken nuggets, Bread w
 - Drag a picture onto another (card preview or the small row) to swap places.
 - Print tab removed (code kept, hidden). Menu order on both screens: My cards · First – Then · Questions · Plans. Parent menu: My cards + New card together in a blue group, the rest in a grey group.
 - Test runners: editcard, menu.
+
+## Punch list "Edit and Arrange" (09-12-2026)
+- Accepted: Edit from My cards; Numbers on or off; Menu order, colours, no Print.
+- Rejected: Drag to swap pictures. Chris: "i meant that i could drag the picture on the card when there are two or more so as to position them better". → sprint "Free Placement" (Fable 5.2, high), background agent in its own worktree.
