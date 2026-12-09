@@ -761,7 +761,7 @@ $('#toKid').onclick = () => {
 
 /* ---------- child screen ---------- */
 const MODEKEY = DEMO ? 'pictos.mode.demo' : 'pictos.mode';
-let mode = localStorage.getItem(MODEKEY) || 'parent';
+let mode = localStorage.getItem(MODEKEY) || (DEMO ? 'parent' : 'child');
 function coreButtons(el){
   el.replaceChildren(...CORE.map(([w, ic, col, l]) => {
     const b = document.createElement('button'); b.style.background = col; b.textContent = ic + ' ' + w;
@@ -1202,7 +1202,7 @@ window.Sync = (() => {
 setLang(lang);
 renderDraft();
 Sync.run();
-if (mode === 'child') setMode('child');
+setMode(mode);
 search('');
 </script>
 <script src="demo.js"></script>
