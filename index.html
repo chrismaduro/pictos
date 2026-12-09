@@ -730,6 +730,7 @@ function renderChoose(){
   $('#chooseHint').textContent = ft ? 'Tap the card for FIRST, then the card for THEN. On the big screen he taps FIRST when it is done, and THEN lights up.' : 'Tap 2 to 4 cards he can choose from, then Show. He taps his choice and hears it; tapping again repeats it.';
   $('#chooseCount').textContent = ft ? (['Pick FIRST','Pick THEN','Ready'][choice.length]) : choice.length + ' of 4 picked';
   $('#showBtn').disabled = ft ? choice.length !== 2 : choice.length < 1;
+  $('#toKid').hidden = !ft; $('#toKid').disabled = choice.length !== 2;
 }
 let chooseMode = 'choice';
 const CORE = [['YES','✓','#34c759','en'],['NO','✕','#ff3b30','en'],['MORE','+','#007aff','en'],['AGAIN','↻','#ff9500','en']];
@@ -902,7 +903,6 @@ function renderKidHome(){
   const ftPics = (T.slots[0] ? T.slots : ((meta.board && meta.board.type === 'firstthen' && meta.board.ids) || [])).map(id => cards.find(c => c.id === id)).filter(Boolean).map(c => c.pics[0]).filter(Boolean);
   tiles.push(kidTile('', T.phase === 'run' ? (lang === 'nl' ? 'Bezig…' : 'Doing now') : (lang === 'nl' ? 'Eerst – Dan' : 'First – Then'), ftPics, ftPics.length ? '' : '1 → 2', () => openTask()));
   const nb = nowBoard();
-  if (nb && nb.type !== 'firstthen') tiles.push(kidTile('', 'Choose', nb.ids.map(id => cards.find(c => c.id === id).pics[0]).filter(Boolean), '', () => kidGo('now')));
   $('#ktiles').replaceChildren(...tiles);
 }
 function kidGo(screen){
