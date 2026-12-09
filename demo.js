@@ -219,7 +219,7 @@
   document.getElementById('tgo').onclick = start;
   document.getElementById('tstop').onclick = () => { stopFlag = true; speechSynthesis.cancel(); };
   document.getElementById('treset').onclick = () => {
-    stopFlag = true; localStorage.removeItem('sammy.pictos.demo'); localStorage.removeItem('sammy.lang.demo');
+    stopFlag = true; localStorage.removeItem('pictos.demo'); localStorage.removeItem('pictos.lang.demo');
     location.href = location.pathname + '?demo=' + name;
   };
   if (P.get('run') === '1') setTimeout(start, 600);
