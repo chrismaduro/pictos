@@ -1123,7 +1123,7 @@ window.Sync = (() => {
     return r.json();
   };
   const state = msg => { const el = $('#syncState'); if (el) el.textContent = msg; };
-  const on = () => !!token || !!window.SYNC_MOCK;
+  const on = () => (!DEMO && !!token) || !!window.SYNC_MOCK;
   async function findOrMake(){
     for (let page = 1; page <= 5; page++){
       const list = await api('GET', '/gists?per_page=100&page=' + page);
@@ -1187,6 +1187,7 @@ window.Sync = (() => {
   function soon(){ clearTimeout(timer); timer = setTimeout(run, 1200); }
   $('#syncBtn').onclick = () => { $('#syncPanel').hidden = !$('#syncPanel').hidden; };
   $('#syncConnect').onclick = () => {
+    if (DEMO){ $('#syncErr').textContent = 'This is a test page. Open the app without a test to connect sync.'; return; }
     const k = $('#syncKey').value.trim(); if (!k){ $('#syncErr').textContent = 'Paste the key first.'; return; }
     token = k; gist = ''; localStorage.setItem(TK, k); localStorage.removeItem(GK); $('#syncKey').value = '';
     $('#syncErr').textContent = ''; state('Connecting…');
