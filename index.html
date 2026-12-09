@@ -95,6 +95,38 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 footer{margin-top:40px;font-size:12px;color:var(--sec);text-align:center}
 footer a{color:inherit}
 [hidden]{display:none!important}
+#kplans,#prun{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:20px;padding:16px 20px 24px;overflow:auto}
+#kplansList{width:100%;max-width:900px;display:flex;flex-direction:column;gap:16px}
+.kp{display:flex;align-items:center;gap:16px;border:0;border-radius:28px;padding:18px 22px;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--sep);cursor:pointer;text-align:left}
+.kp.now{box-shadow:inset 0 0 0 4px var(--blue)}
+.kp b{font-size:clamp(26px,4vw,38px);font-weight:800;min-width:30%}
+.kp small{display:block;font-size:16px;font-weight:600;color:var(--sec)}
+.kp .kpics{display:flex;gap:8px;flex-wrap:wrap}
+.kp .kpics img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:14px;padding:4px}
+.pr-strip{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.pr-strip .picto{width:clamp(70px,10vw,110px);transition:opacity .3s}
+.pr-strip .picto.done{opacity:.3}
+.pr-strip .picto.cur{box-shadow:0 0 0 5px var(--blue)}
+.pr-now{display:flex;gap:4vw;align-items:center;justify-content:center;flex-wrap:wrap}
+.pr-now .picto{width:min(36vh,40vw);min-width:160px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer}
+.prow+.prow{border-top:.5px solid var(--sep)}
+.prow .qt{flex:1;font-size:18px;font-weight:600}
+.prow img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px}
+.step{display:flex;align-items:center;gap:10px;padding:8px 16px}
+.step+.step{border-top:.5px solid var(--sep)}
+.step img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px}
+.step span{flex:1}
+.step select{font-size:15px}
+.wk{border-collapse:collapse;width:100%;min-width:640px}.wk th{font-size:14px;color:var(--sec);font-weight:600;padding:8px 4px}.wk td{padding:6px 4px;border-top:.5px solid var(--sep);text-align:center}.wk td.wslot{text-align:left;padding-left:16px;white-space:nowrap}.wk td.wslot b{display:block;font-size:15px}.wk td.wslot input{font-size:13px;border:0;background:none;color:var(--sec);padding:0}.wk select{width:100%;max-width:120px;font-size:14px;padding:6px 4px;border-radius:8px;border:0;background:var(--fill);color:var(--text)}
+.wday{display:flex;align-items:flex-start;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.wday+.wday{border-top:.5px solid var(--sep)}
+.wday>b{width:46px;padding-top:6px}
+.wday .ents{flex:1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.went{background:var(--fill);border-radius:999px;padding:5px 6px 5px 12px;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.went button{border:0;background:none;color:var(--red);cursor:pointer;font-size:15px}
+.wadd{display:flex;gap:6px;align-items:center}
+.wadd input,.wadd select{font-size:15px}
 #task{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:22px;padding:16px 20px 24px;overflow:auto}
 .t-top{align-self:stretch}
 .t-home{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:20px;padding:10px 22px 10px 16px;font-size:24px;font-weight:800;cursor:pointer;background:var(--card);color:var(--text);box-shadow:inset 0 0 0 2px var(--sep)}
@@ -201,6 +233,18 @@ body.child .qrow img{width:72px;height:72px}
   <div class="t-btns" id="tBtns"></div>
   <div class="t-pick" id="tPick" hidden><div class="t-pick-title" id="tPickTitle"></div><div class="t-pick-grid" id="tPickGrid"></div></div>
 </div>
+<div id="kplans" hidden>
+  <div class="t-top"><button class="t-home" data-home aria-label="Home"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button></div>
+  <div id="kplansList"></div>
+</div>
+<div id="prun" hidden>
+  <div class="t-top"><button class="t-home" data-home aria-label="Home"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>Home</button></div>
+  <div class="t-q" id="prName"></div>
+  <div class="pr-strip" id="prStrip"></div>
+  <div class="pr-now" id="prNow"></div>
+  <div class="t-q" id="prQ"></div>
+  <div class="t-btns" id="prBtns"></div>
+</div>
 <div id="kidhome" hidden>
   <div class="ktiles" id="ktiles"></div>
   <button id="kidLock" aria-label="Hold for 3 seconds to open the parent screen"><span id="kidLockRing"></span>Grown-ups: hold</button>
@@ -212,7 +256,7 @@ body.child .qrow img{width:72px;height:72px}
     <div class="seg" id="tabs">
       <button data-tab="make" class="on">Make</button>
       <button data-tab="board">Board</button>
-      <button data-tab="choose">Choose</button>
+      <button data-tab="choose">Plans</button>
       <button data-tab="practice">Questions</button>
       <button data-tab="print">Print</button>
     </div>
@@ -306,11 +350,36 @@ body.child .qrow img{width:72px;height:72px}
 
   <!-- CHOOSE -->
   <section id="choose" hidden>
+    <h2>Plans</h2>
+    <div class="group" id="planList"></div>
+    <div style="display:flex;justify-content:center;margin-top:16px"><button class="btn small" id="planNew">New plan</button></div>
+    <div id="planEdit" hidden style="max-width:760px;margin:8px auto 0">
+      <h2 id="planEditTitle">New plan</h2>
+      <div class="group"><div class="row"><label>Name</label><input id="planName" type="text" placeholder="Morning" maxlength="40" autocomplete="off"></div></div>
+      <h2>Steps, in order</h2>
+      <div class="group" id="planSteps"></div>
+      <p class="hint">Tap your cards to add steps:</p>
+      <div class="results" id="planCards"></div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="btn primary" id="planSave" style="flex:1">Save plan</button>
+        <button class="btn" id="planCancel">Cancel</button>
+        <button class="btn danger" id="planDel">Delete</button>
+      </div>
+      <p class="hint" id="planErr" style="color:var(--red)"></p>
+    </div>
+    <h2>Week</h2>
+    <div class="group" id="week"></div>
+    <p class="hint">Pick a plan for each part of the day. Tap a time to change when that part starts. His Plan button shows the plan for right now, and what comes next.</p>
+    <h2>His own First – Then</h2>
+    <div class="group">
+      <div class="row"><label style="flex:1">Default time per task</label>
+        <div class="seg" id="tdef"><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15 min</button></div></div>
+    </div>
+    <div hidden>
     <div class="group" style="margin-bottom:16px">
       <div class="row"><label>Board</label><span class="spacer"></span>
         <div class="seg" id="chooseMode"><button data-mode="choice" class="on">Choice</button><button data-mode="firstthen">First – Then</button></div></div>
-      <div class="row"><label style="flex:1">Default task time</label>
-        <div class="seg" id="tdef"><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15 min</button></div></div>
+      
       <div class="row"><label style="flex:1">YES · NO · MORE · AGAIN strip</label>
         <label class="switch" style="min-width:0"><input type="checkbox" id="coreOn" checked><span></span></label></div>
     </div>
@@ -321,6 +390,7 @@ body.child .qrow img{width:72px;height:72px}
       <button class="btn" id="showBtn">Show here</button>
       <button class="btn primary" id="toKid">Put on child screen</button>
     </div>
+</div>
   </section>
 
   <!-- PRACTICE -->
@@ -412,12 +482,13 @@ let selected = new Set(cards.map(c => c.id));
 
 function blank(){ return {id:null, phrase:'', pics:[], cat:'social', top:false, audio:null}; }
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+let plans = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.plans')) || []; } catch(e){ return []; } })();
 let questions = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.q')) || []; } catch(e){ return []; } })();
 let meta = (() => { try { return JSON.parse(localStorage.getItem(KEY + '.meta')) || {}; } catch(e){ return {}; } })();
 meta.deleted = meta.deleted || {}; meta.orderAt = meta.orderAt || 0;
 function save(quiet){
   try {
-    localStorage.setItem(KEY, JSON.stringify(cards)); localStorage.setItem(KEY + '.q', JSON.stringify(questions)); localStorage.setItem(KEY + '.meta', JSON.stringify(meta));
+    localStorage.setItem(KEY, JSON.stringify(cards)); localStorage.setItem(KEY + '.q', JSON.stringify(questions)); localStorage.setItem(KEY + '.plans', JSON.stringify(plans)); localStorage.setItem(KEY + '.meta', JSON.stringify(meta));
     if (!quiet && window.Sync) Sync.soon();
     return true;
   }
@@ -455,7 +526,7 @@ $('#tabs').onclick = e => {
   ['make','board','choose','practice','print'].forEach(id => $('#'+id).hidden = id !== t);
   if (t === 'board') renderBoard();
   if (t === 'print') renderPrint();
-  if (t === 'choose') renderChoose();
+  if (t === 'choose'){ renderPlansTab(); }
   if (t === 'practice') renderPractice();
 };
 
@@ -790,6 +861,182 @@ function coreButtons(el){
     return b;
   }));
 }
+/* ---------- plans and the week ---------- */
+const DAYS = [[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']];
+const MINS = [['', 'No timer'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [45, '45 min']];
+const planById = id => plans.find(p => p.id === id);
+const stepCard = st => cards.find(c => c.id === st.card);
+const planPics = p => p.steps.map(stepCard).filter(Boolean).map(c => c.pics[0]).filter(Boolean);
+const SLOTS0 = [['morning', 'Morning', '07:00'], ['school', 'School', '08:00'], ['after', 'After school', '13:00'], ['evening', 'Evening', '17:00'], ['bed', 'Bedtime', '19:30']];
+function week(){
+  if (!meta.week || !meta.week.grid) meta.week = {slots: SLOTS0.map(([id, name, t]) => ({id, name, t})), grid: {}, at: 0};
+  return meta.week;
+}
+function weekDays(){ return week().grid; }
+function hhmm(d){ return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function planNow(d = new Date()){
+  const w = week(), g = w.grid[d.getDay()] || {}, now = hhmm(d);
+  const list = w.slots.slice().sort((a, b) => a.t.localeCompare(b.t)).filter(s => planById(g[s.id]));
+  const cur = [...list].reverse().find(s => s.t <= now), next = list.find(s => s.t > now);
+  return {cur: cur && planById(g[cur.id]), curAt: cur && cur.name, next: next && planById(g[next.id]), nextAt: next && next.name};
+}
+function renderPlansTab(){
+  const box = $('#planList');
+  box.replaceChildren(...plans.map(p => {
+    const r = document.createElement('div'); r.className = 'prow';
+    const t = document.createElement('div'); t.className = 'qt'; t.textContent = p.name;
+    r.append(t, ...planPics(p).slice(0, 6).map(pic => { const im = new Image(); im.src = picSrc(pic, 300); im.alt = ''; return im; }));
+    const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Edit'; r.append(ed);
+    r.onclick = () => editPlan(p);
+    return r;
+  }));
+  if (!plans.length) box.innerHTML = '<div class="empty">No plans yet. Make one with New plan, like Morning or Bedtime.</div>';
+  renderWeek();
+}
+let pdraft = null, pediting = null;
+function editPlan(p){
+  pediting = p ? p.id : null;
+  pdraft = p ? JSON.parse(JSON.stringify(p)) : {name: '', steps: []};
+  $('#planName').value = pdraft.name; $('#planErr').textContent = '';
+  $('#planEditTitle').textContent = p ? 'Edit plan' : 'New plan'; $('#planDel').hidden = !p;
+  $('#planEdit').hidden = false; renderSteps();
+  $('#planCards').replaceChildren(...cards.filter(c => c.pics.length).map(c => {
+    const b = document.createElement('button'); b.title = c.phrase;
+    const im = new Image(); im.src = picSrc(c.pics[0], 300); im.alt = c.phrase; b.append(im);
+    b.onclick = () => { if (pdraft.steps.length >= 8){ toast('A plan holds up to 8 steps.'); return; } pdraft.steps.push({card: c.id, minutes: null}); renderSteps(); };
+    return b;
+  }));
+  $('#planEdit').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function renderSteps(){
+  const box = $('#planSteps');
+  if (!pdraft.steps.length){ box.innerHTML = '<div class="empty">Tap your cards below, in the order he does them.</div>'; return; }
+  box.replaceChildren(...pdraft.steps.map((st, i) => {
+    const c = stepCard(st), r = document.createElement('div'); r.className = 'step';
+    const im = new Image(); im.src = c && c.pics[0] ? picSrc(c.pics[0], 300) : ''; im.alt = '';
+    const n = document.createElement('span'); n.textContent = (i + 1) + '. ' + (c ? c.phrase : '(card deleted)');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Time for this step');
+    sel.innerHTML = MINS.map(([v, l]) => '<option value="' + v + '">' + l + '</option>').join('');
+    sel.value = st.minutes ? String(st.minutes) : ''; sel.onchange = () => { st.minutes = sel.value ? +sel.value : null; };
+    const up = document.createElement('button'); up.className = 'link'; up.textContent = '↑'; up.title = 'Move up'; up.disabled = !i;
+    up.onclick = () => { [pdraft.steps[i - 1], pdraft.steps[i]] = [pdraft.steps[i], pdraft.steps[i - 1]]; renderSteps(); };
+    const x = document.createElement('button'); x.className = 'link'; x.style.color = 'var(--red)'; x.textContent = '✕'; x.title = 'Remove';
+    x.onclick = () => { pdraft.steps.splice(i, 1); renderSteps(); };
+    r.append(im, n, sel, up, x); return r;
+  }));
+}
+$('#planNew').onclick = () => editPlan(null);
+$('#planCancel').onclick = () => { $('#planEdit').hidden = true; };
+$('#planDel').onclick = () => {
+  if (!pediting || !confirm('Delete this plan? It also leaves the week.')) return;
+  plans = plans.filter(p => p.id !== pediting); meta.deleted[pediting] = Date.now();
+  const days = weekDays(); for (const d in days) for (const k in days[d]) if (days[d][k] === pediting) delete days[d][k]; week().at = Date.now();
+  save(); $('#planEdit').hidden = true; renderPlansTab();
+};
+$('#planSave').onclick = () => {
+  pdraft.name = $('#planName').value.trim();
+  if (!pdraft.name){ $('#planErr').textContent = 'Give the plan a name.'; return; }
+  if (pdraft.steps.length < 2){ $('#planErr').textContent = 'Add at least 2 steps.'; return; }
+  pdraft.updated = Date.now();
+  if (pediting){ pdraft.id = pediting; plans = plans.map(p => p.id === pediting ? pdraft : p); }
+  else { pdraft.id = 'p' + Date.now().toString(36); plans.push(pdraft); }
+  if (!save()) return;
+  toast('Plan saved'); $('#planEdit').hidden = true; renderPlansTab();
+};
+function renderWeek(){
+  const w = week(), box = $('#week');
+  if (!plans.length){ box.innerHTML = '<div class="empty">Make a plan first, then put it in the week.</div>'; return; }
+  const opts = '<option value="">–</option>' + plans.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+  const tb = document.createElement('table'); tb.className = 'wk';
+  const hr = tb.insertRow(); hr.insertCell().textContent = '';
+  DAYS.forEach(([, l]) => { const th = document.createElement('th'); th.textContent = l; hr.append(th); });
+  w.slots.forEach(sl => {
+    const r = tb.insertRow(), h = r.insertCell(); h.className = 'wslot';
+    const n = document.createElement('b'); n.textContent = sl.name;
+    const t = document.createElement('input'); t.type = 'time'; t.value = sl.t; t.setAttribute('aria-label', sl.name + ' starts');
+    t.onchange = () => { if (t.value){ sl.t = t.value; w.at = Date.now(); save(true); } };
+    h.append(n, t);
+    DAYS.forEach(([d, l]) => {
+      const c = r.insertCell(), sel = document.createElement('select'); sel.setAttribute('aria-label', l + ' ' + sl.name);
+      sel.innerHTML = opts; sel.value = (w.grid[d] || {})[sl.id] || '';
+      sel.onchange = () => { const g = w.grid[d] = w.grid[d] || {}; if (sel.value) g[sl.id] = sel.value; else delete g[sl.id]; w.at = Date.now(); save(true); };
+      c.append(sel);
+    });
+  });
+  const wrap = document.createElement('div'); wrap.style.overflowX = 'auto'; wrap.append(tb);
+  const cp = document.createElement('button'); cp.className = 'btn small'; cp.textContent = 'Copy Monday to Tue–Fri'; cp.style.margin = '10px 16px';
+  cp.onclick = () => { if (!confirm('Copy Monday to Tuesday to Friday?')) return; [2,3,4,5].forEach(k => w.grid[k] = Object.assign({}, w.grid[1] || {})); w.at = Date.now(); save(true); renderWeek(); };
+  box.replaceChildren(wrap, cp);
+}
+
+/* the child's plans and the plan runner */
+const PR = {plan: null, i: 0, end: 0, total: 0, timer: 0, phase: 'idle'};
+function openKidPlans(){
+  const {cur, curAt, next, nextAt} = planNow(), box = $('#kplansList');
+  const row = (p, sub, isNow) => {
+    const b = document.createElement('button'); b.className = 'kp' + (isNow ? ' now' : '');
+    const t = document.createElement('b'); t.textContent = p.name;
+    if (sub){ const sm = document.createElement('small'); sm.textContent = sub; t.append(sm); }
+    const k = document.createElement('div'); k.className = 'kpics';
+    planPics(p).slice(0, 6).forEach(pic => { const im = new Image(); im.src = picSrc(pic, 300); im.alt = ''; k.append(im); });
+    b.append(t, k); b.onclick = () => runPlan(p); return b;
+  };
+  const rows = [];
+  if (cur) rows.push(row(cur, (lang === 'nl' ? 'Nu' : 'Now') + ' · ' + curAt, true));
+  if (next && next !== cur) rows.push(row(next, (lang === 'nl' ? 'Straks' : 'Next') + ' · ' + nextAt, false));
+  plans.filter(p => p !== cur && p !== next).forEach(p => rows.push(row(p, '', false)));
+  box.replaceChildren(...rows);
+  if (!rows.length) box.innerHTML = '<div class="empty" style="font-size:26px">No plans yet.</div>';
+  $('#kplans').hidden = false;
+}
+function runPlan(p){
+  PR.plan = p; $('#kplans').hidden = true; $('#prun').hidden = false;
+  speak({phrase: (lang === 'nl' ? 'Plan: ' : 'Plan: ') + p.name, lang});
+  startStep(0);
+}
+function stepMs(i){ const st = PR.plan.steps[i]; return window.TASK_MS || (st.minutes ? st.minutes * 60000 : 0); }
+function startStep(i){
+  PR.i = i; PR.phase = 'run'; PR.total = stepMs(i); PR.end = Date.now() + PR.total;
+  clearInterval(PR.timer); if (PR.total) PR.timer = setInterval(tickStep, 250);
+  wake(true); renderRun();
+  const c = stepCard(PR.plan.steps[i]); if (c) setTimeout(() => speak(c), 700);
+}
+function tickStep(){
+  if (PR.phase !== 'run' || !PR.total) return;
+  const left = PR.end - Date.now(), d = $('#prNow .t-disc');
+  if (d){ d.style.setProperty('--p', Math.max(0, left / PR.total * 100) + '%'); d.querySelector('span').textContent = fmt(left); }
+  if (left <= 0) doneStep();
+}
+function doneStep(){
+  chime(); clearInterval(PR.timer);
+  if (PR.i < PR.plan.steps.length - 1) startStep(PR.i + 1);
+  else { PR.phase = 'done'; wake(false); renderRun(); speak({phrase: W2().end, lang}); }
+}
+function renderRun(){
+  const p = PR.plan, w = W2();
+  $('#prName').textContent = p.name;
+  $('#prStrip').replaceChildren(...p.steps.map((st, i) => {
+    const c = stepCard(st); if (!c) return document.createElement('span');
+    const el = cardEl(c); el.classList.add(PR.phase === 'done' || i < PR.i ? 'done' : (i === PR.i ? 'cur' : 'later'));
+    el.onclick = () => speak(c); return el;
+  }));
+  const now = $('#prNow'), btns = $('#prBtns'); btns.replaceChildren(); now.replaceChildren();
+  const btn = (label, fn, main) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; return b; };
+  if (PR.phase === 'run'){
+    const c = stepCard(p.steps[PR.i]);
+    if (c){ const el = cardEl(c); el.onclick = () => speak(c); now.append(el); $('#prQ').textContent = c.phrase; }
+    if (PR.total){ const d = document.createElement('div'); d.className = 't-disc'; d.innerHTML = '<span></span>'; now.append(d);
+      btns.append(btn('+ MORE', () => { PR.end += PR.total ? Math.min(PR.total, moreMs()) : moreMs(); PR.total += moreMs(); speak({phrase: w.more, lang}); tickStep(); })); }
+    btns.append(btn('✓ DONE', doneStep, true));
+    tickStep();
+  } else {
+    $('#prQ').textContent = w.end;
+    btns.append(btn('↻ AGAIN', () => startStep(0), true));
+  }
+}
+function closePlanScreens(){ clearInterval(PR.timer); PR.phase = 'idle'; wake(false); $('#prun').hidden = true; $('#kplans').hidden = true; }
+document.querySelectorAll('#kplans [data-home], #prun [data-home]').forEach(b => b.onclick = () => { closePlanScreens(); if (mode === 'child') kidGo('home'); });
+
 /* ---------- task sequences (First – Then) ---------- */
 $('#tmin').onclick = e => { const m = e.target.dataset.min; if (m === undefined) return; draft.minutes = m ? +m : null; renderDraft(); };
 function taskDefault(){ return meta.taskMin || 5; }
@@ -897,17 +1144,20 @@ function kidTile(color, label, pics, big, go){
   t.append(k, b); t.onclick = go; return t;
 }
 function renderKidHome(){
+  const pn = planNow(), pl = pn.cur || pn.next;
+  const planTile = kidTile('', pl ? pl.name : (lang === 'nl' ? 'Plannen' : 'Plans'), pl ? planPics(pl) : [], pl ? '' : '☰', () => openKidPlans());
   const tiles = [kidTile('#007aff', 'My cards', cards.map(c => c.pics[0]).filter(Boolean), cards.length ? '' : '★', () => kidGo('board'))];
   const q = questions[0];
   tiles.push(kidTile('#ff9500', 'Questions', [], '?', () => kidGo('practice')));
   const ftPics = (T.slots[0] ? T.slots : ((meta.board && meta.board.type === 'firstthen' && meta.board.ids) || [])).map(id => cards.find(c => c.id === id)).filter(Boolean).map(c => c.pics[0]).filter(Boolean);
   tiles.push(kidTile('', T.phase === 'run' ? (lang === 'nl' ? 'Bezig…' : 'Doing now') : (lang === 'nl' ? 'Eerst – Dan' : 'First – Then'), ftPics, ftPics.length ? '' : '1 → 2', () => openTask()));
   const nb = nowBoard();
+  if (plans.length) tiles.unshift(planTile);
   $('#ktiles').replaceChildren(...tiles);
 }
 function kidGo(screen){
   ['make','board','choose','practice','print'].forEach(id => $('#' + id).hidden = !(mode === 'child' ? id === screen : false));
-  $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true;
+  $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true; $('#kplans').hidden = true; if (PR.phase !== 'run') $('#prun').hidden = true;
   document.body.classList.toggle('home', screen === 'home');
   $('#kidhome').hidden = screen !== 'home';
   $('#kidCore').hidden = screen !== 'board';
@@ -927,7 +1177,7 @@ function setMode(m){
   if (m === 'child') kidGo('home');
   else {
     document.body.classList.remove('home'); $('#kidhome').hidden = true; $('#kidCore').hidden = true; $('.wrap').hidden = false;
-    $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true; $('#tPick').hidden = true;
+    $('#stage').hidden = true; $('#pStage').hidden = true; $('#task').hidden = true; $('#tPick').hidden = true; closePlanScreens();
     document.querySelector('#tabs button.on').click();
   }
 }
@@ -1151,7 +1401,7 @@ window.Sync = (() => {
     if (!f) return {cards: [], questions: [], deleted: {}, orderAt: 0};
     let text = f.content;
     if (f.truncated && f.raw_url) text = await (await fetch(f.raw_url, {cache: 'no-store'})).text();
-    try { const d = JSON.parse(text); return {board: d.board || null, cards: d.cards || [], questions: d.questions || [], deleted: d.deleted || {}, orderAt: d.orderAt || 0}; } catch(e){ return {cards: [], questions: [], deleted: {}, orderAt: 0}; }
+    try { const d = JSON.parse(text); return {board: d.board || null, plans: d.plans || [], week: d.week || null, cards: d.cards || [], questions: d.questions || [], deleted: d.deleted || {}, orderAt: d.orderAt || 0}; } catch(e){ return {cards: [], questions: [], deleted: {}, orderAt: 0}; }
   }
   function merge(L, R){
     const del = {...R.deleted}; for (const k in L.deleted) del[k] = Math.max(del[k] || 0, L.deleted[k]);
@@ -1165,20 +1415,24 @@ window.Sync = (() => {
     for (const q of [...(R.questions || []), ...(L.questions || [])]){ const o = qm.get(q.id); if (!o || (q.updated || 0) > (o.updated || 0)) qm.set(q.id, q); }
     for (const [id, q] of [...qm]) if (del[id] && del[id] >= (q.updated || 0)) qm.delete(id);
     const board = ((L.board && L.board.at) || 0) >= ((R.board && R.board.at) || 0) ? (L.board || null) : (R.board || null);
-    return {cards: out, questions: [...qm.values()], board, deleted: del, orderAt: Math.max(L.orderAt || 0, R.orderAt || 0)};
+    const pm = new Map();
+    for (const p of [...(R.plans || []), ...(L.plans || [])]){ const o = pm.get(p.id); if (!o || (p.updated || 0) > (o.updated || 0)) pm.set(p.id, p); }
+    for (const [id, p] of [...pm]) if (del[id] && del[id] >= (p.updated || 0)) pm.delete(id);
+    const week = ((L.week && L.week.at) || 0) >= ((R.week && R.week.at) || 0) ? (L.week || null) : (R.week || null);
+    return {cards: out, questions: [...qm.values()], plans: [...pm.values()], week, board, deleted: del, orderAt: Math.max(L.orderAt || 0, R.orderAt || 0)};
   }
-  const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify((d.questions || []).map(q => [q.id, q.updated || 0]).sort()) + ((d.board && d.board.at) || 0) + JSON.stringify(d.deleted) + d.orderAt;
+  const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify((d.questions || []).map(q => [q.id, q.updated || 0]).sort()) + ((d.board && d.board.at) || 0) + JSON.stringify((d.plans || []).map(p => [p.id, p.updated || 0]).sort()) + ((d.week && d.week.at) || 0) + JSON.stringify(d.deleted) + d.orderAt;
   async function run(){
     if (!on()) { state('Sync is off: cards stay on this device. Press Sync to connect.'); return; }
     if (busy){ again = true; return; }
     busy = true; state('Syncing…');
     try {
       if (!gist){ gist = await findOrMake(); if (!DEMO) localStorage.setItem(GK, gist); }
-      const remote = await pull(), local = {cards, questions, board: meta.board || null, deleted: meta.deleted, orderAt: meta.orderAt};
+      const remote = await pull(), local = {cards, questions, plans, week: meta.week || null, board: meta.board || null, deleted: meta.deleted, orderAt: meta.orderAt};
       const m = merge(local, remote);
       if (sig(m) !== sig(local)){
         const known = new Set(cards.map(c => c.id));
-        cards = m.cards; questions = m.questions; meta.board = m.board; meta.deleted = m.deleted; meta.orderAt = m.orderAt;
+        cards = m.cards; questions = m.questions; plans = m.plans; if (m.week) meta.week = m.week; meta.board = m.board; meta.deleted = m.deleted; meta.orderAt = m.orderAt;
         cards.forEach(c => { if (!known.has(c.id)) selected.add(c.id); });
         save(true); refresh();
       }
@@ -1192,6 +1446,7 @@ window.Sync = (() => {
   function refresh(){
     if ($('#stage').hidden === false || $('#pStage').hidden === false) return;
     if (mode === 'child' && !$('#kidhome').hidden) renderKidHome();
+    if (!$('#choose').hidden && $('#planEdit').hidden) renderPlansTab();
     if (!$('#practice').hidden && $('#pEdit').hidden) renderPractice();
     if (!$('#board').hidden && !$('#find').value.trim() && !document.querySelector('.tile.dragging')) renderBoard();
     if (!$('#choose').hidden) renderChoose();
