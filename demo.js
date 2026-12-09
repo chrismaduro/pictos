@@ -144,7 +144,7 @@
     },
     async quick() {
       await seed(); await tab('board');
-      await type('#find', 'blue', 'Sammy types a word: his own cards with it show up…');
+      await type('#find', 'blue', 'Your child types a word: their own cards with it show up…');
       await point('#boardGrid', null, 1400);
       await type('#find', 'I want juice', 'A word he has no card for yet…');
       await waitFor(() => document.querySelector('#quick button')); await sleep(900);
@@ -183,7 +183,7 @@
         await tab('board');
         await point('#syncBtn', 'Sync: you paste your gist key once on each device. A pretend tablet stands in for GitHub here.', 1800);
         await Sync.run(); await point('#syncState', 'Your 6 cards are now in the private gist.', 1600);
-        cap('On Sammy’s tablet he makes “I want juice”…');
+        cap('On the tablet your child makes “I want juice”…');
         const id = await arasaac('juice', 'en'); const d = R();
         d.cards.push({ id: 'tab1', phrase: 'I want juice', pics: id ? [{ type: 'arasaac', id }] : [], cat: 'social', top: false, audio: null, lang: 'en', updated: Date.now() }); W(d);
         await sleep(1400); await Sync.run(); renderBoard('tab1');
