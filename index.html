@@ -71,6 +71,8 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
    (as in the grid, a picture is as wide as its cell and centred on the cell's height) */
 .picto .imgs.grid.free{display:block;position:relative;isolation:isolate}
 .picto .imgs.grid.free .cell{position:absolute;width:47.5%;transform:translateY(-50%)}
+.picto .imgs.grid.free.five .cell{width:30%}
+.picto .imgs.grid.five .cell b{top:-6%;left:-6%;right:auto;bottom:auto;width:11cqw;height:11cqw;font-size:7.5cqw;box-shadow:0 0 0 1.2cqw #fff}
 #picked .p,#preview .cell{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #picked .p img,#preview .cell img{pointer-events:none;-webkit-user-drag:none}
 #picked .p.dragging{opacity:.4}
@@ -529,12 +531,15 @@ function picSrc(p, px=500){ return p.type === 'arasaac' ? `https://static.arasaa
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2200); }
 
 // where 2 to 4 pictures sit when the card has no layout of its own: a 2x2 grid in reading order.
+// 5 pictures (the most a card holds) are smaller and sit in a circle, 1 at the top, then clockwise.
 // A position is the picture's top-left as a fraction (0..1) of the picture area; a picture is CELL wide and high.
 const CELL = .475, GRID = [{x: 0, y: 0}, {x: 1 - CELL, y: 0}, {x: 0, y: 1 - CELL}, {x: 1 - CELL, y: 1 - CELL}];
-const clampPos = v => Math.min(1 - CELL, Math.max(0, +v || 0));
+const CELL5 = .3, GRID5 = [{x: .35, y: 0}, {x: .683, y: .242}, {x: .556, y: .633}, {x: .144, y: .633}, {x: .017, y: .242}], MAXPICS = 5;
+const cellFor = n => n >= 5 ? CELL5 : CELL, gridFor = n => n >= 5 ? GRID5 : GRID;
+const clampPos = (v, cs = CELL) => Math.min(1 - cs, Math.max(0, +v || 0));
 // the card's own layout (card.pos, one {x, y} per picture, set by dragging in the editor), or null for the grid
-function cardPos(c){ const n = Math.min(c.pics.length, 4); return n > 1 && Array.isArray(c.pos) && c.pos.length >= n && c.pos.slice(0, n).every(p => p && typeof p === 'object') ? c.pos : null; }
-function placeCell(cell, p){ cell.style.left = clampPos(p.x) * 100 + '%'; cell.style.top = (clampPos(p.y) + CELL / 2) * 100 + '%'; cell.style.zIndex = p.z | 0; }
+function cardPos(c){ const n = Math.min(c.pics.length, MAXPICS); return n > 1 && Array.isArray(c.pos) && c.pos.length >= n && c.pos.slice(0, n).every(p => p && typeof p === 'object') ? c.pos : null; }
+function placeCell(cell, p, cs = CELL){ cell.style.left = clampPos(p.x, cs) * 100 + '%'; cell.style.top = (clampPos(p.y, cs) + cs / 2) * 100 + '%'; cell.style.zIndex = p.z | 0; }
 function cardEl(c){
   const el = document.createElement('div');
   el.className = 'picto' + (c.top ? ' top' : '');
@@ -543,10 +548,10 @@ function cardEl(c){
   if (!c.pics.length){ const ph=document.createElement('div'); ph.className='ph'; ph.textContent='🖼'; imgs.append(ph); }
   if (c.pics.length > 1){
     // 2 to 4 pictures: a 2x2 grid in reading order, or wherever the parent dragged them (pos); each numbered on its own corner
-    const pos = cardPos(c);
-    imgs.classList.add('grid'); if (pos) imgs.classList.add('free');
-    c.pics.slice(0, 4).forEach((p, n) => { const cell = document.createElement('div'); cell.className = 'cell c' + (n + 1); cell.dataset.i = n;
-      if (pos) placeCell(cell, pos[n]);
+    const k = Math.min(c.pics.length, MAXPICS), cs = cellFor(k), pos = cardPos(c) || (k >= 5 ? GRID5.map((g, z) => ({...g, z})) : null);
+    imgs.classList.add('grid'); if (pos) imgs.classList.add('free'); if (k >= 5) imgs.classList.add('five');
+    c.pics.slice(0, MAXPICS).forEach((p, n) => { const cell = document.createElement('div'); cell.className = 'cell c' + (n + 1); cell.dataset.i = n;
+      if (pos) placeCell(cell, pos[n], cs);
       const i = new Image(); i.src = picSrc(p); i.alt = ''; cell.append(i);
       if (c.seq !== false){ const b = document.createElement('b'); b.textContent = n + 1; cell.append(b); } imgs.append(cell); });
   } else c.pics.forEach(p => { const i = new Image(); i.src = picSrc(p); i.alt = ''; imgs.append(i); });
@@ -639,23 +644,23 @@ function placeDrag(box){
   box.addEventListener('pointerdown', e => {
     const cell = e.target.closest('.cell');
     if (!cell || draft.pics.length < 2 || (e.pointerType === 'mouse' && e.button)) return;
-    const i = +cell.dataset.i, sx = e.clientX, sy = e.clientY; let dragging = false, x0, y0, area;
+    const i = +cell.dataset.i, sx = e.clientX, sy = e.clientY, cs = cellFor(draft.pics.length); let dragging = false, x0, y0, area;
     const move = ev => {
       if (!dragging){
         if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
         dragging = true;
         if (!cardPos(draft)){   // first drag on this card: the grid becomes its layout, in place (the picture under the finger stays the same element)
-          draft.pos = draft.pics.map((p, n) => ({...GRID[n % 4], z: n}));
-          cell.parentNode.classList.add('free'); cell.parentNode.querySelectorAll('.cell').forEach(el => placeCell(el, draft.pos[+el.dataset.i]));
+          const g = gridFor(draft.pics.length); draft.pos = draft.pics.map((p, n) => ({...g[n % g.length], z: n}));
+          cell.parentNode.classList.add('free'); cell.parentNode.querySelectorAll('.cell').forEach(el => placeCell(el, draft.pos[+el.dataset.i], cs));
           $('#resetPos').hidden = false;
         }
         cell.classList.add('lift'); area = cell.parentNode.getBoundingClientRect();
-        x0 = clampPos(draft.pos[i].x); y0 = clampPos(draft.pos[i].y);
+        x0 = clampPos(draft.pos[i].x, cs); y0 = clampPos(draft.pos[i].y, cs);
       }
       ev.preventDefault();
       const p = draft.pos[i];
-      p.x = +clampPos(x0 + (ev.clientX - sx) / area.width).toFixed(4); p.y = +clampPos(y0 + (ev.clientY - sy) / area.height).toFixed(4);
-      placeCell(cell, p);
+      p.x = +clampPos(x0 + (ev.clientX - sx) / area.width, cs).toFixed(4); p.y = +clampPos(y0 + (ev.clientY - sy) / area.height, cs).toFixed(4);
+      placeCell(cell, p, cs);
     };
     const up = () => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
@@ -671,15 +676,16 @@ function placeDrag(box){
 placeDrag($('#preview'));
 $('#resetPos').onclick = () => { delete draft.pos; renderDraft(); };
 // a new picture on a card with its own layout takes the first grid place that is still free (else the emptiest one)
-function freeSlot(pos){
-  const gap = g => Math.min(...pos.map(p => Math.max(Math.abs(clampPos(p.x) - g.x), Math.abs(clampPos(p.y) - g.y))));
-  const g = GRID.find(g => gap(g) >= CELL / 2) || GRID.slice().sort((a, b) => gap(b) - gap(a))[0];
+function freeSlot(pos, n){
+  const cs = cellFor(n), G = gridFor(n);
+  const gap = g => Math.min(...pos.map(p => Math.max(Math.abs(clampPos(p.x, cs) - g.x), Math.abs(clampPos(p.y, cs) - g.y))));
+  const g = G.find(g => gap(g) >= cs / 2) || G.slice().sort((a, b) => gap(b) - gap(a))[0];
   return {x: g.x, y: g.y, z: Math.max(...pos.map(p => p.z | 0)) + 1};
 }
 
 function addPic(p){
-  if (draft.pics.length >= 4){ toast('A card holds up to 4 pictures.'); return; }
-  if (cardPos(draft)) draft.pos.push(freeSlot(draft.pos)); else delete draft.pos;
+  if (draft.pics.length >= MAXPICS){ toast('A card holds up to 5 pictures.'); return; }
+  if (cardPos(draft)) draft.pos.push(freeSlot(draft.pos, draft.pics.length + 1)); else delete draft.pos;
   draft.pics.push(p); renderDraft();
 }
 

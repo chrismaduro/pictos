@@ -169,6 +169,26 @@
       await point('#boardGrid .tile:nth-child(1)', '…shows the same layout.', 2400);
       setMode('parent');
     },
+    async five() {
+      await seed(); await tab('make'); fresh(); setLang('en');
+      await type('#phrase', 'Morning routine', 'A card can hold up to 5 pictures.');
+      const words = ['wake up', 'toilet', 'wash', 'dress', 'breakfast', 'school'];
+      for (let k = 0; k < 6; k++) {
+        const id = await arasaac(words[k]);
+        if (k < 5) { cap('Picture ' + (k + 1) + ': ' + words[k] + '.'); addPic({ type: 'arasaac', id }); await sleep(900); }
+        else { await point('#preview', 'A 6th picture is refused: the card holds 5.', 600); addPic({ type: 'arasaac', id }); await sleep(1600); }
+      }
+      await point('#preview', 'With 5 they sit in a circle: 1 at the top, then clockwise.', 2200);
+      const a = q('#preview .cell.c1').getBoundingClientRect(), area = q('#preview .imgs').getBoundingClientRect();
+      const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true }));
+      await point('#preview .cell.c1', 'They still drag anywhere.', 900);
+      ev('pointerdown', a.x + a.width / 2, a.y + a.height / 2, q('#preview .cell.c1'));
+      for (let k = 1; k <= 12; k++) { ev('pointermove', a.x + a.width / 2, a.y + a.height / 2 + area.height * .3 * k / 12); await sleep(60); }
+      ev('pointerup', 0, 0); await sleep(900);
+      await click('#resetPos', 'Reset layout puts the circle back.');
+      await click('#saveBtn', 'Save.'); await tab('board');
+      await point('#boardGrid .tile:last-child', 'On My cards.', 1500);
+    },
     async menu() {
       await seed(); plans = [{ id: 'demoP', name: 'Morning', steps: cards.slice(0, 3).map(c => ({ card: c.id, minutes: null })), updated: Date.now() }]; save();
       setMode('parent'); await sleep(300);

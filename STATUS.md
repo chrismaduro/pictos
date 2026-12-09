@@ -43,7 +43,7 @@ Cleared test cards/questions from the gist; added cards Chicken nuggets, Bread w
 - Accepted: Edit from My cards; Numbers on or off; Menu order, colours, no Print.
 - Rejected: Drag to swap pictures. Chris: "i meant that i could drag the picture on the card when there are two or more so as to position them better". → sprint "Free Placement" (Fable 5.2, high), background agent in its own worktree.
 
-## Free Placement (merged on main 09-12-2026, not pushed live yet)
+## Free Placement (live 09-12-2026, punch list waiting)
 Chris: "i meant that i could drag the picture on the card when there are two or more so as to position them better".
 - Editor: with 2–4 pictures, drag each picture on the big card anywhere in the picture area (mouse, pen, touch). It lifts, moves under the finger, stays where dropped and stops at the edge. The one dropped last lies on top.
 - Card field `pos: [{x, y, z}]`, one per picture: x, y = top-left of the picture's cell as a fraction (0–0.525) of the picture area, z = stacking order (optional). No `pos` = the 2×2 grid, so old cards look exactly as before; the first drag starts from the grid. Pictures keep the grid cell size (no resizing).
@@ -52,3 +52,8 @@ Chris: "i meant that i could drag the picture on the card when there are two or 
 - Small row: still drag-to-swap. It swaps the pictures only; positions stay with the place (1st, 2nd…), so the two pictures trade spots and the numbers stay put.
 - Sync: `pos` travels inside the card (whole cards are merged by `updated`), nothing extra.
 - Test runner `editcard` shows all of this, ending on My cards and the child screen.
+
+## Five in a circle (09-12-2026, local commit, not pushed)
+- Chris: "5 pictos max", "in a circle pattern". A card holds up to 5 pictures; a 6th is refused.
+- 5 pictures are smaller (30% wide) and sit in a circle: 1 at the top, then clockwise (GRID5). Their numbers sit top-left of each picture, a little smaller. They still drag anywhere; Reset layout brings the circle back. 2–4 pictures unchanged.
+- Test runner: five.
