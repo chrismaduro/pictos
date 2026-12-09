@@ -87,7 +87,6 @@
       await point('#photoBtn', '“Use my own photo” takes a photo from your phone or computer. A test picture is used here.', 1600);
       addPic({ type: 'photo', src: testPhoto() }); await sleep(600);
       await type('#phrase', 'Going home', 'Give it the phrase he says.');
-      await click('.cat[data-cat=place]', 'Pick a colour for the frame.');
       await point('#preview', 'A card with your own photo.', 1600);
       await click('#saveBtn', 'Saved.');
     },
@@ -99,7 +98,6 @@
       await click('#results button:nth-child(2)', 'A third one…');
       await click('#results button:nth-child(3)', 'A fourth is refused: the card holds 3.');
       await click('#picked .p:last-child .x', 'Remove one with ✕.');
-      await click('.cat[data-cat=action]', 'Green frame for doing.');
       await click('.switch:has(#top) span', 'Text on top, if he reads that way.');
       await point('#preview', 'The finished card.', 1600);
     },

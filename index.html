@@ -95,6 +95,12 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 footer{margin-top:40px;font-size:12px;color:var(--sec);text-align:center}
 footer a{color:inherit}
 [hidden]{display:none!important}
+:root{--frame:#d1d1d6}
+@media (prefers-color-scheme:dark){:root{--frame:#48484a}}
+.core button{background:var(--card)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--sep)}
+.ktile{background:var(--card)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--sep)}
+.ktile .kpics img{box-shadow:0 0 0 1px var(--sep)}
+#kidHome{background:var(--card)!important;color:var(--text)!important;box-shadow:inset 0 0 0 2px var(--sep)}
 #kidbar{display:none}
 body.child header,body.child footer,body.child #boardTools,body.child #syncState,body.child #syncPanel,body.child #quickWrap,body.child #boardHint,
 body.child .tile .tools,body.child .tile .mic,body.child #pNew,body.child #pEdit,body.child #pHint,body.child .qrow .link{display:none!important}
@@ -218,7 +224,7 @@ body.child .qrow img{width:72px;height:72px}
         <div id="preview"></div>
         <div class="group" style="margin-top:16px">
           <div class="picked" id="picked"></div>
-          <div class="row"><label>Colour</label><div class="cats" id="cats"></div></div>
+          <div class="row" hidden><label>Colour</label><div class="cats" id="cats"></div></div>
           <div class="row"><label>Text on top</label><span class="spacer"></span>
             <label class="switch" style="min-width:0"><input type="checkbox" id="top"><span></span></label></div>
           <div class="row">
@@ -388,7 +394,7 @@ function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('sho
 function cardEl(c){
   const el = document.createElement('div');
   el.className = 'picto' + (c.top ? ' top' : '');
-  el.style.setProperty('--cat', CATS[c.cat]?.c || CATS.none.c);
+  el.style.setProperty('--cat', 'var(--frame)');
   const imgs = document.createElement('div'); imgs.className = 'imgs';
   if (!c.pics.length){ const ph=document.createElement('div'); ph.className='ph'; ph.textContent='🖼'; imgs.append(ph); }
   c.pics.forEach(p => { const i = new Image(); i.src = picSrc(p); i.alt = ''; imgs.append(i); });
@@ -733,7 +739,7 @@ function nowBoard(){
   return {type: b.type, ids};
 }
 function kidTile(color, label, pics, big, go){
-  const t = document.createElement('button'); t.className = 'ktile'; t.style.background = color;
+  const t = document.createElement('button'); t.className = 'ktile';
   const k = document.createElement('div'); k.className = 'kpics';
   if (big){ k.className = 'kq'; k.textContent = big; }
   else pics.slice(0, 4).forEach(p => { const im = new Image(); im.src = picSrc(p, 300); im.alt = ''; k.append(im); });
@@ -980,7 +986,8 @@ window.Sync = (() => {
   const api = async (method, path, body) => {
     if (window.SYNC_MOCK) return window.SYNC_MOCK(method, path, body);
     const r = await fetch('https://api.github.com' + path, {method, headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
-    if (r.status === 401) throw new Error('The key was refused. Make a new one and paste it again.');
+    if (r.status === 401) throw new Error('GitHub refused this key (401): it may be mistyped, expired or deleted. Make a new key and paste it again.');
+    if (r.status === 403 || r.status === 404) throw new Error('This key may not use gists (' + r.status + '). Make a new classic key with the gist box ticked, or give a fine-grained key Gists: read and write.');
     if (!r.ok) throw new Error('GitHub answered ' + r.status + '.');
     return r.json();
   };
@@ -1018,7 +1025,7 @@ window.Sync = (() => {
   }
   const sig = d => JSON.stringify(d.cards.map(c => [c.id, c.updated || 0])) + JSON.stringify((d.questions || []).map(q => [q.id, q.updated || 0]).sort()) + ((d.board && d.board.at) || 0) + JSON.stringify(d.deleted) + d.orderAt;
   async function run(){
-    if (!on()) { state('Sync is off: cards stay on this device.'); return; }
+    if (!on()) { state('Sync is off: cards stay on this device. Press Sync to connect.'); return; }
     if (busy){ again = true; return; }
     busy = true; state('Syncing…');
     try {
@@ -1034,7 +1041,7 @@ window.Sync = (() => {
       if (sig(m) !== sig(remote)) await api('PATCH', '/gists/' + gist, {files: {[FILE]: {content: JSON.stringify(m)}}});
       last = Date.now(); state('Synced at ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) + '.');
       $('#syncErr').textContent = '';
-    } catch(e){ state('Sync failed. It tries again in a moment.'); $('#syncErr').textContent = e.message || String(e); }
+    } catch(e){ const msg = e.message || String(e); state('Sync failed: ' + msg); $('#syncErr').textContent = msg; if (!$('#board').hidden && mode !== 'child') $('#syncPanel').hidden = false; }
     busy = false;
     if (again){ again = false; setTimeout(run, 300); }
   }
@@ -1051,7 +1058,8 @@ window.Sync = (() => {
   $('#syncConnect').onclick = () => {
     const k = $('#syncKey').value.trim(); if (!k){ $('#syncErr').textContent = 'Paste the key first.'; return; }
     token = k; gist = ''; localStorage.setItem(TK, k); localStorage.removeItem(GK); $('#syncKey').value = '';
-    $('#syncPanel').hidden = true; run();
+    $('#syncErr').textContent = ''; state('Connecting…');
+    run().then(() => { if (!$('#syncErr').textContent){ $('#syncPanel').hidden = true; toast('Sync is on'); } });
   };
   $('#syncOff').onclick = () => { token = ''; gist = ''; localStorage.removeItem(TK); localStorage.removeItem(GK); state('Sync is off: cards stay on this device.'); $('#syncPanel').hidden = true; };
   setInterval(() => { if (on() && document.visibilityState === 'visible') run(); }, 30000);
