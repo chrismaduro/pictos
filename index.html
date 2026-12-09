@@ -67,9 +67,16 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 .picto .imgs.grid .cell img{width:100%;height:100%;flex:none}
 .picto .imgs.grid .cell b{position:absolute;width:15cqw;height:15cqw;border-radius:50%;background:#1d1d1f;color:#fff;font-size:10cqw;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 0 1.5cqw #fff}
 .picto .imgs.grid .c1 b{top:-4%;left:-4%}.picto .imgs.grid .c2 b{top:-4%;right:-4%}.picto .imgs.grid .c3 b{bottom:-4%;left:-4%}.picto .imgs.grid .c4 b{bottom:-4%;right:-4%}
-#picked .p,#preview .cell{touch-action:none;cursor:grab}
-#picked .p.dragging,#preview .cell.dragging{opacity:.4}
-#picked .p.over,#preview .cell.over{outline:3px solid var(--blue);outline-offset:3px;border-radius:10px}
+/* free placement: each picture keeps the grid cell size and sits where the card's pos puts it
+   (as in the grid, a picture is as wide as its cell and centred on the cell's height) */
+.picto .imgs.grid.free{display:block;position:relative;isolation:isolate}
+.picto .imgs.grid.free .cell{position:absolute;width:47.5%;transform:translateY(-50%)}
+#picked .p,#preview .cell{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#picked .p img,#preview .cell img{pointer-events:none;-webkit-user-drag:none}
+#picked .p.dragging{opacity:.4}
+#picked .p.over{outline:3px solid var(--blue);outline-offset:3px;border-radius:10px}
+#preview .cell{transition:scale .15s,filter .15s}
+#preview .cell.lift{scale:1.06;filter:drop-shadow(0 8px 14px rgba(0,0,0,.3));z-index:9!important;cursor:grabbing}
 .picked .p[data-n]::before{content:attr(data-n);position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font:700 12px/20px system-ui;text-align:center;z-index:1}
 .picto .ph{color:#c7c7cc;font-size:30cqw;text-align:center}
 .picto .label{font-weight:700;text-align:center;font-size:11cqw;line-height:1.1;padding-top:4%;
@@ -314,6 +321,8 @@ body.child .qrow img{width:72px;height:72px}
           <div class="row" hidden><label>Colour</label><div class="cats" id="cats"></div></div>
           <div class="row" id="seqRow" hidden><label>Number the pictures<br><span class="hint" style="margin:0;font-size:13px">Off for a word made of pictures</span></label><span class="spacer"></span>
             <label class="switch" style="min-width:0"><input type="checkbox" id="seq"><span></span></label></div>
+          <div class="row" id="posRow" hidden><span class="hint" style="margin:0">Drag a picture on the card to move it.</span><span class="spacer"></span>
+            <button class="link" id="resetPos" style="font-size:15px" hidden>Reset layout</button></div>
           <div class="row"><button class="link" id="moreBtn">More options</button></div>
           <div id="moreOpts" hidden>
           <div class="row"><label>Task time</label><span class="spacer"></span>
@@ -519,6 +528,13 @@ function save(quiet){
 function picSrc(p, px=500){ return p.type === 'arasaac' ? `https://static.arasaac.org/pictograms/${p.id}/${p.id}_${px}.png` : p.src; }
 function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),2200); }
 
+// where 2 to 4 pictures sit when the card has no layout of its own: a 2x2 grid in reading order.
+// A position is the picture's top-left as a fraction (0..1) of the picture area; a picture is CELL wide and high.
+const CELL = .475, GRID = [{x: 0, y: 0}, {x: 1 - CELL, y: 0}, {x: 0, y: 1 - CELL}, {x: 1 - CELL, y: 1 - CELL}];
+const clampPos = v => Math.min(1 - CELL, Math.max(0, +v || 0));
+// the card's own layout (card.pos, one {x, y} per picture, set by dragging in the editor), or null for the grid
+function cardPos(c){ const n = Math.min(c.pics.length, 4); return n > 1 && Array.isArray(c.pos) && c.pos.length >= n && c.pos.slice(0, n).every(p => p && typeof p === 'object') ? c.pos : null; }
+function placeCell(cell, p){ cell.style.left = clampPos(p.x) * 100 + '%'; cell.style.top = (clampPos(p.y) + CELL / 2) * 100 + '%'; cell.style.zIndex = p.z | 0; }
 function cardEl(c){
   const el = document.createElement('div');
   el.className = 'picto' + (c.top ? ' top' : '');
@@ -526,9 +542,11 @@ function cardEl(c){
   const imgs = document.createElement('div'); imgs.className = 'imgs';
   if (!c.pics.length){ const ph=document.createElement('div'); ph.className='ph'; ph.textContent='🖼'; imgs.append(ph); }
   if (c.pics.length > 1){
-    // 2 to 4 pictures: a 2x2 grid in reading order, numbered in the outer corners for the sequence
-    imgs.classList.add('grid');
+    // 2 to 4 pictures: a 2x2 grid in reading order, or wherever the parent dragged them (pos); each numbered on its own corner
+    const pos = cardPos(c);
+    imgs.classList.add('grid'); if (pos) imgs.classList.add('free');
     c.pics.slice(0, 4).forEach((p, n) => { const cell = document.createElement('div'); cell.className = 'cell c' + (n + 1); cell.dataset.i = n;
+      if (pos) placeCell(cell, pos[n]);
       const i = new Image(); i.src = picSrc(p); i.alt = ''; cell.append(i);
       if (c.seq !== false){ const b = document.createElement('b'); b.textContent = n + 1; cell.append(b); } imgs.append(cell); });
   } else c.pics.forEach(p => { const i = new Image(); i.src = picSrc(p); i.alt = ''; imgs.append(i); });
@@ -572,12 +590,13 @@ function renderDraft(){
     const d = document.createElement('div'); d.className = 'p'; d.dataset.i = i; if (draft.pics.length > 1 && draft.seq !== false) d.dataset.n = i + 1;
     const im = new Image(); im.src = picSrc(p, 300);
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Remove';
-    x.onclick = () => { draft.pics.splice(i,1); renderDraft(); };
+    x.onclick = () => { draft.pics.splice(i,1); if (draft.pos){ draft.pos.splice(i,1); if (draft.pics.length < 2) delete draft.pos; } renderDraft(); };
     d.append(im, x); pk.append(d);
   });
   document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === draft.cat));
   $('#top').checked = draft.top;
   $('#seqRow').hidden = draft.pics.length < 2; $('#seq').checked = draft.seq !== false;
+  $('#posRow').hidden = draft.pics.length < 2; $('#resetPos').hidden = !cardPos(draft);
   document.querySelectorAll('#tmin button').forEach(b => b.classList.toggle('on', String(draft.minutes || '') === b.dataset.min));
   $('#rec').textContent = recorder ? '■ Stop' : (draft.audio ? '● Record again' : '● Record my voice');
   $('#recNote').hidden = !draft.audio;
@@ -587,7 +606,8 @@ function renderDraft(){
   $('#saveBtn').textContent = draft.id ? 'Save changes' : 'Save card';
 }
 
-// drag a picture onto another to swap places (the picked strip and the card preview both work)
+// the small row: drag a picture onto another to swap them (that changes the order, so the numbering).
+// Positions stay with the place: the two pictures trade spots on the card, the numbers stay where they are.
 function picDrag(box){
   box.addEventListener('pointerdown', e => {
     const src = e.target.closest('[data-i]');
@@ -611,10 +631,55 @@ function picDrag(box){
     addEventListener('pointermove', move, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
 }
-picDrag($('#picked')); picDrag($('#preview'));
+picDrag($('#picked'));
+
+// the card preview: with 2 or more pictures, drag each one anywhere inside the picture area. It moves under the
+// finger, stays where it is dropped (draft.pos) and the one dropped last lies on top. The first drag starts from the grid.
+function placeDrag(box){
+  box.addEventListener('pointerdown', e => {
+    const cell = e.target.closest('.cell');
+    if (!cell || draft.pics.length < 2 || (e.pointerType === 'mouse' && e.button)) return;
+    const i = +cell.dataset.i, sx = e.clientX, sy = e.clientY; let dragging = false, x0, y0, area;
+    const move = ev => {
+      if (!dragging){
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        dragging = true;
+        if (!cardPos(draft)){   // first drag on this card: the grid becomes its layout, in place (the picture under the finger stays the same element)
+          draft.pos = draft.pics.map((p, n) => ({...GRID[n % 4], z: n}));
+          cell.parentNode.classList.add('free'); cell.parentNode.querySelectorAll('.cell').forEach(el => placeCell(el, draft.pos[+el.dataset.i]));
+          $('#resetPos').hidden = false;
+        }
+        cell.classList.add('lift'); area = cell.parentNode.getBoundingClientRect();
+        x0 = clampPos(draft.pos[i].x); y0 = clampPos(draft.pos[i].y);
+      }
+      ev.preventDefault();
+      const p = draft.pos[i];
+      p.x = +clampPos(x0 + (ev.clientX - sx) / area.width).toFixed(4); p.y = +clampPos(y0 + (ev.clientY - sy) / area.height).toFixed(4);
+      placeCell(cell, p);
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (!dragging) return;
+      // dropped last = on top: the others keep their order, this one goes above them
+      const order = draft.pos.map((p, n) => n).filter(n => n !== i).sort((a, b) => (draft.pos[a].z | 0) - (draft.pos[b].z | 0) || a - b);
+      order.push(i); order.forEach((n, z) => { draft.pos[n].z = z; });
+      renderDraft();
+    };
+    addEventListener('pointermove', move, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
+placeDrag($('#preview'));
+$('#resetPos').onclick = () => { delete draft.pos; renderDraft(); };
+// a new picture on a card with its own layout takes the first grid place that is still free (else the emptiest one)
+function freeSlot(pos){
+  const gap = g => Math.min(...pos.map(p => Math.max(Math.abs(clampPos(p.x) - g.x), Math.abs(clampPos(p.y) - g.y))));
+  const g = GRID.find(g => gap(g) >= CELL / 2) || GRID.slice().sort((a, b) => gap(b) - gap(a))[0];
+  return {x: g.x, y: g.y, z: Math.max(...pos.map(p => p.z | 0)) + 1};
+}
 
 function addPic(p){
   if (draft.pics.length >= 4){ toast('A card holds up to 4 pictures.'); return; }
+  if (cardPos(draft)) draft.pos.push(freeSlot(draft.pos)); else delete draft.pos;
   draft.pics.push(p); renderDraft();
 }
 

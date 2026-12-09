@@ -119,28 +119,55 @@
       await point('#boardGrid', 'Done.', 1200);
     },
     async editcard() {
-      await seed();
-      const ids = await Promise.all(['go', 'school', 'bus'].map(w => arasaac(w)));
-      cards.unshift({ id: 'demoE', phrase: 'Go to school by bus', pics: ids.filter(Boolean).map(id => ({ type: 'arasaac', id })), cat: 'social', top: false, audio: null, lang: 'en' }); save();
+      await seed(); setMode('parent');
+      const ids = (await Promise.all(['go', 'school', 'bus'].map(w => arasaac(w)))).filter(Boolean);
+      if (ids.length < 3) throw new Error('the test pictures need the internet');
+      cards.unshift({ id: 'demoE', phrase: 'Go to school by bus', pics: ids.map(id => ({ type: 'arasaac', id })), cat: 'social', top: false, audio: null, lang: 'en' }); save();
       await tab('board');
       await click('#boardGrid .tile:nth-child(1) .tools .link', 'My cards: tap Edit under a card.');
       await point('#editBack', 'The card opens to edit. “‹ My cards” takes you back without changes.', 1600);
-      await point('#preview', 'Its pictures are numbered 1, 2, 3: a sequence.', 1400);
+      await point('#preview', 'Its pictures are numbered 1, 2, 3 and sit in the grid, as before.', 1600);
+      // drag from the middle of `from` to `to`: a selector (onto that element) or [x, y], the spot in the card's picture area (0..1) for the picture's middle
+      const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true }));
       const drag = async (from, to, text) => {
-        await point(from, text, 900);
-        const a = q(from).getBoundingClientRect(), b = q(to).getBoundingClientRect();
-        const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true }));
-        ev('pointerdown', a.x + a.width / 2, a.y + a.height / 2, q(from));
-        for (let k = 1; k <= 12; k++) { ev('pointermove', a.x + a.width / 2 + (b.x - a.x) * k / 12, a.y + a.height / 2 + (b.y - a.y) * k / 12); await sleep(60); }
-        await sleep(400); ev('pointerup', 0, 0); await sleep(800);
+        await point(from, text, 1000);
+        const a = q(from).getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2;
+        const r = (typeof to === 'string' ? q(to) : q('#preview .imgs')).getBoundingClientRect();
+        const bx = r.x + r.width * (typeof to === 'string' ? .5 : to[0]), by = r.y + r.height * (typeof to === 'string' ? .5 : to[1]);
+        ring.hidden = true;
+        ev('pointerdown', ax, ay, q(from));
+        try { for (let k = 1; k <= 16; k++) { ev('pointermove', ax + (bx - ax) * k / 16, ay + (by - ay) * k / 16); await sleep(55); } await sleep(600); }
+        finally { ev('pointerup', bx, by); }
+        await sleep(800);
       };
-      await drag('#preview .cell.c1', '#preview .cell.c3', 'Drag picture 1 onto picture 3: they swap places.');
-      await drag('#picked .p:nth-child(2)', '#picked .p:nth-child(1)', 'The small row below works the same way.');
+      const at = i => draft.pos && draft.pos[i] ? draft.pos[i].x + ',' + draft.pos[i].y : '';
+      await drag('#preview .cell.c1', [.5, .76], 'Drag picture 1 anywhere on the card: it lifts, moves with your finger…');
+      if (!draft.pos || at(0) === '0,0') throw new Error('picture 1 did not move');
+      cap('…and stays where you drop it.'); await sleep(1300);
+      await drag('#preview .cell.c3', [.24, .24], 'Picture 3 goes up to where 1 was. Each number stays on its own picture.');
+      if (at(2) === '0,0.525') throw new Error('picture 3 did not move');
+      await point('#preview', 'Your own layout: 3 and 2 on top, 1 in the middle below.', 2000);
+      const first = draft.pics[0].id, spots = JSON.stringify(draft.pos);
+      await drag('#picked .p:nth-child(1)', '#picked .p:nth-child(2)', 'The small row still swaps the order: drag the first picture onto the second…');
+      if (draft.pics[1].id !== first || JSON.stringify(draft.pos) !== spots) throw new Error('the small row did not swap the pictures only');
+      await point('#preview', '…the two pictures trade places, the layout and the numbers stay.', 2000);
       await click('.switch:has(#seq) span', 'Not a sequence but one word made of pictures? Switch the numbers off.');
-      await point('#preview', 'No numbers now.', 1500);
+      await point('#preview', 'No numbers now.', 1300);
+      await click('#resetPos', 'Reset layout puts the pictures back in the grid.');
+      if (draft.pos || !q('#resetPos').hidden) throw new Error('Reset layout did not clear the layout');
+      await point('#preview', 'The grid again.', 1300);
+      await drag('#preview .cell.c3', [.6, .42], 'Drag again: pictures may overlap. The one you dropped last lies on top.');
+      await drag('#preview .cell.c1', [-.5, .5], 'A picture stops at the edge. It never leaves the card.');
+      if (at(0).split(',')[0] !== '0') throw new Error('picture 1 left the picture area');
       await type('#phrase', 'School bus', 'Change the words if you like…');
+      const want = JSON.stringify(draft.pos);
       await click('#saveBtn', '…and Save changes: you are back on My cards, the card lights up.');
-      await point('#boardGrid .tile:nth-child(1)', 'Done.', 1500);
+      if (JSON.stringify(cards[0].pos) !== want || !q('#boardGrid .tile:nth-child(1) .imgs.free')) throw new Error('the layout was not saved');
+      await point('#boardGrid .tile:nth-child(1)', 'My cards: the card keeps its layout. The other cards look as before.', 2400);
+      await click('#toChild', 'His screen…'); await click('#ktiles .ktile:nth-child(1)', '…My cards…', 700);
+      if (!q('#boardGrid .tile:nth-child(1) .imgs.free')) throw new Error('the child screen does not show the layout');
+      await point('#boardGrid .tile:nth-child(1)', '…shows the same layout.', 2400);
+      setMode('parent');
     },
     async menu() {
       await seed(); plans = [{ id: 'demoP', name: 'Morning', steps: cards.slice(0, 3).map(c => ({ card: c.id, minutes: null })), updated: Date.now() }]; save();

@@ -35,10 +35,20 @@ Cleared test cards/questions from the gist; added cards Chicken nuggets, Bread w
 ## Edit, numbers, drag, menu (09-12-2026)
 - My cards → Edit opens the card as "Edit card" with "‹ My cards" back; Save changes returns to My cards and flashes the card; Cancel leaves without changes; "+ New card" always starts fresh.
 - "Number the pictures" switch (shows with 2–4 pictures; card field `seq: false` hides the numbers, for a word made of pictures).
-- Drag a picture onto another (card preview or the small row) to swap places.
+- Drag a picture onto another in the small row to swap places (the card preview now places freely, see Free Placement).
 - Print tab removed (code kept, hidden). Menu order on both screens: My cards · First – Then · Questions · Plans. Parent menu: My cards + New card together in a blue group, the rest in a grey group.
 - Test runners: editcard, menu.
 
 ## Punch list "Edit and Arrange" (09-12-2026)
 - Accepted: Edit from My cards; Numbers on or off; Menu order, colours, no Print.
 - Rejected: Drag to swap pictures. Chris: "i meant that i could drag the picture on the card when there are two or more so as to position them better". → sprint "Free Placement" (Fable 5.2, high), background agent in its own worktree.
+
+## Free Placement (merged on main 09-12-2026, not pushed live yet)
+Chris: "i meant that i could drag the picture on the card when there are two or more so as to position them better".
+- Editor: with 2–4 pictures, drag each picture on the big card anywhere in the picture area (mouse, pen, touch). It lifts, moves under the finger, stays where dropped and stops at the edge. The one dropped last lies on top.
+- Card field `pos: [{x, y, z}]`, one per picture: x, y = top-left of the picture's cell as a fraction (0–0.525) of the picture area, z = stacking order (optional). No `pos` = the 2×2 grid, so old cards look exactly as before; the first drag starts from the grid. Pictures keep the grid cell size (no resizing).
+- `cardEl` draws from `pos` everywhere (My cards, child screen, plans, First – Then, print). Each number stays on its own picture's corner (1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right, as in the grid).
+- Add a picture: it takes the first free grid place. Remove one: its position goes too; back to 1 picture drops `pos`. "Reset layout" (under "Number the pictures", only when there is a layout) deletes `pos`.
+- Small row: still drag-to-swap. It swaps the pictures only; positions stay with the place (1st, 2nd…), so the two pictures trade spots and the numbers stay put.
+- Sync: `pos` travels inside the card (whole cards are merged by `updated`), nothing extra.
+- Test runner `editcard` shows all of this, ending on My cards and the child screen.
