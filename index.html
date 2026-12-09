@@ -220,6 +220,7 @@ body.child .qrow img{width:72px;height:72px}
   #printSheet .cut{outline:.3mm dashed #999;outline-offset:2.5mm;break-inside:avoid}
   #printSheet .picto{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.tabsep{width:1px;align-self:stretch;margin:6px 4px;background:var(--sep)}
 </style>
 </head>
 <body>
@@ -254,10 +255,12 @@ body.child .qrow img{width:72px;height:72px}
   <header>
     <h1>Pictos</h1>
     <div class="seg" id="tabs">
-      <button data-tab="make" class="on">Make</button>
-      <button data-tab="board">Board</button>
       <button data-tab="choose">Plans</button>
+      <button data-tab="board">My cards</button>
       <button data-tab="practice">Questions</button>
+      <button data-tab="ft">First – Then</button>
+      <span class="tabsep" aria-hidden="true"></span>
+      <button data-tab="make" class="on">+ New card</button>
       <button data-tab="print">Print</button>
     </div>
     <button class="btn small primary" id="toChild">Child screen</button>
@@ -267,25 +270,25 @@ body.child .qrow img{width:72px;height:72px}
   <section id="make">
     <div class="make">
       <div>
-        <h2>The phrase</h2>
+        <h2>1 · What does he say?</h2>
         <div class="group">
           <div class="row"><input id="phrase" type="text" class="big-input" placeholder="Let's go outside!" maxlength="60" autocomplete="off"></div>
         </div>
-        <p class="hint">Use the whole phrase your child says or hears, in the tune they say it. Gestalts work best as one chunk, not single words.</p>
-        <div class="group" style="margin-top:12px">
+        <p class="hint">The whole phrase, the way he says it. <button class="link" id="ideasBtn" style="font-size:inherit">Ideas</button></p>
+        <div class="group" style="margin-top:12px" id="ideas" hidden>
           <div class="chips" id="starters"></div>
         </div>
 
-        <h2>Pictures (up to 3)</h2>
+        <h2>2 · Pick a picture</h2>
         <div class="group">
           <div class="row">
-            <input id="q" type="search" placeholder="Search pictos, like: outside" autocomplete="off">
-            <div class="seg" id="lang">
+            <input id="q" type="search" placeholder="Pictures appear as you type the phrase" autocomplete="off">
+            <div class="seg" id="lang" hidden>
               <button data-lang="en">EN</button><button data-lang="nl">NL</button><button data-lang="es">ES</button>
             </div>
           </div>
           <div class="row">
-            <button class="link" id="photoBtn">Use my own photo…</button>
+            <button class="btn small" id="photoBtn">📷 Use my own photo</button>
             <input type="file" id="photo" accept="image/*" hidden>
             <span class="spacer"></span>
             <span class="hint" style="margin:0" id="count"></span>
@@ -295,22 +298,25 @@ body.child .qrow img{width:72px;height:72px}
       </div>
 
       <div class="side">
-        <h2 id="previewTitle">New card</h2>
+        <h2 id="previewTitle">3 · Save</h2>
         <div id="preview"></div>
         <div class="group" style="margin-top:16px">
           <div class="picked" id="picked"></div>
           <div class="row" hidden><label>Colour</label><div class="cats" id="cats"></div></div>
+          <div class="row"><button class="link" id="moreBtn">More options</button></div>
+          <div id="moreOpts" hidden>
           <div class="row"><label>Task time</label><span class="spacer"></span>
             <div class="seg" id="tmin"><button data-min="">Default</button><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15</button><button data-min="20">20 min</button></div></div>
           <div class="row"><label>Text on top</label><span class="spacer"></span>
             <label class="switch" style="min-width:0"><input type="checkbox" id="top"><span></span></label></div>
           <div class="row">
-            <button class="btn small" id="hear">▶︎ Hear it</button>
             <button class="btn small rec" id="rec">● Record my voice</button>
           </div>
           <div class="row hint" id="recNote" style="margin:0" hidden></div>
+          </div>
         </div>
         <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn" id="hear">▶︎ Hear it</button>
           <button class="btn primary" id="saveBtn" style="flex:1">Save card</button>
           <button class="btn" id="clearBtn">Clear</button>
         </div>
@@ -370,11 +376,6 @@ body.child .qrow img{width:72px;height:72px}
     <h2>Week</h2>
     <div class="group" id="week"></div>
     <p class="hint">Pick a plan for each part of the day. Tap a time to change when that part starts. His Plan button shows the plan for right now, and what comes next.</p>
-    <h2>His own First – Then</h2>
-    <div class="group">
-      <div class="row"><label style="flex:1">Default time per task</label>
-        <div class="seg" id="tdef"><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15 min</button></div></div>
-    </div>
     <div hidden>
     <div class="group" style="margin-bottom:16px">
       <div class="row"><label>Board</label><span class="spacer"></span>
@@ -394,6 +395,16 @@ body.child .qrow img{width:72px;height:72px}
   </section>
 
   <!-- PRACTICE -->
+  <section id="ft" hidden style="max-width:760px;margin:0 auto">
+    <h2>First – Then</h2>
+    <p class="hint">On his screen he picks FIRST and THEN from his cards, says YES, and a timer runs for each. MORE adds time, AGAIN repeats.</p>
+    <div class="group">
+      <div class="row"><label style="flex:1">Time per task</label>
+        <div class="seg" id="tdef"><button data-min="2">2</button><button data-min="5">5</button><button data-min="10">10</button><button data-min="15">15 min</button></div></div>
+    </div>
+    <p class="hint">A card with its own task time (New card → More options) uses that time instead.</p>
+  </section>
+
   <section id="practice" hidden>
     <div class="group"><div class="row"><input id="pfind" type="search" class="big-input" placeholder="🔍 What is the question about?" autocomplete="off"></div></div>
     <p class="hint" id="pHint">You ask the question out loud. Your child types a word from it, opens the question and picks an answer.</p>
@@ -523,7 +534,7 @@ function speak(c, el){
 $('#tabs').onclick = e => {
   const t = e.target.dataset.tab; if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['make','board','choose','practice','print'].forEach(id => $('#'+id).hidden = id !== t);
+  ['make','board','choose','practice','ft','print'].forEach(id => $('#'+id).hidden = id !== t);
   if (t === 'board') renderBoard();
   if (t === 'print') renderPrint();
   if (t === 'choose'){ renderPlansTab(); }
@@ -559,14 +570,24 @@ function addPic(p){
   draft.pics.push(p); renderDraft();
 }
 
-$('#phrase').oninput = e => { draft.phrase = e.target.value; renderDraft(); };
+let qTouched = false;
+$('#phrase').oninput = e => {
+  draft.phrase = e.target.value; renderDraft();
+  // pictures follow the phrase: search its last real word, unless the search box was typed in
+  if (qTouched) return;
+  const ws = e.target.value.toLowerCase().replace(/[^a-zÀ-ɏ' ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !/^(the|and|you|want|let's|lets|can|have|for|with|this|that|now|please)$/.test(w));
+  const k = ws.pop() || '';
+  if (k && k !== $('#q').value){ $('#q').value = k; clearTimeout(searchTimer); searchTimer = setTimeout(() => search(k), 500); }
+};
+$('#ideasBtn').onclick = () => { $('#ideas').hidden = !$('#ideas').hidden; };
+$('#moreBtn').onclick = () => { $('#moreOpts').hidden = !$('#moreOpts').hidden; $('#moreBtn').textContent = $('#moreOpts').hidden ? 'More options' : 'Fewer options'; };
 $('#top').onchange = e => { draft.top = e.target.checked; renderDraft(); };
 
 function renderStarters(){
   const L = STARTERS[lang] ? lang : 'en';
   $('#starters').replaceChildren(...STARTERS[L].map(([p, k]) => {
     const b = document.createElement('button'); b.className = 'chip'; b.textContent = p;
-    b.onclick = () => { draft.phrase = p; $('#phrase').value = p; $('#q').value = k; search(k, L); renderDraft(); };
+    b.onclick = () => { draft.phrase = p; $('#phrase').value = p; $('#q').value = k; qTouched = false; search(k, L); renderDraft(); $('#ideas').hidden = true; };
     return b;
   }));
 }
@@ -585,7 +606,7 @@ function setLang(l){
 $('#lang').onclick = e => { const l = e.target.dataset.lang; if (!l) return; setLang(l); if ($('#q').value.trim()) search($('#q').value.trim()); };
 
 let searchTimer, searchId = 0;
-$('#q').oninput = e => { clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 350); };
+$('#q').oninput = e => { qTouched = !!e.target.value.trim(); clearTimeout(searchTimer); const v = e.target.value.trim(); searchTimer = setTimeout(() => search(v), 350); };
 
 /* picture search: ARASAAC first, then the free Mulberry and OpenMoji libraries */
 const LIBS = {};
@@ -682,7 +703,7 @@ $('#saveBtn').onclick = () => {
   toast(draft.id ? 'Changes saved' : 'Card saved to the board');
   draft = blank(); $('#phrase').value = ''; renderDraft();
 };
-$('#clearBtn').onclick = () => { draft = blank(); $('#phrase').value = ''; renderDraft(); };
+$('#clearBtn').onclick = () => { draft = blank(); $('#phrase').value = ''; $('#q').value = ''; qTouched = false; search(''); renderDraft(); };
 
 /* ---------- board ---------- */
 let suppressClick = false, quickTimer, quickId = 0;
