@@ -36,5 +36,5 @@ Cleared test cards/questions from the gist; added cards Chicken nuggets, Bread w
 - My cards → Edit opens the card as "Edit card" with "‹ My cards" back; Save changes returns to My cards and flashes the card; Cancel leaves without changes; "+ New card" always starts fresh.
 - "Number the pictures" switch (shows with 2–4 pictures; card field `seq: false` hides the numbers, for a word made of pictures).
 - Drag a picture onto another (card preview or the small row) to swap places.
-- Print tab removed (code kept, hidden). Menu order on both screens: My cards · First – Then · Questions · Plans, then + New card.
+- Print tab removed (code kept, hidden). Menu order on both screens: My cards · First – Then · Questions · Plans. Parent menu: My cards + New card together in a blue group, the rest in a grey group.
 - Test runners: editcard, menu.

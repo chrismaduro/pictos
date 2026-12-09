@@ -145,7 +145,7 @@
     async menu() {
       await seed(); plans = [{ id: 'demoP', name: 'Morning', steps: cards.slice(0, 3).map(c => ({ card: c.id, minutes: null })), updated: Date.now() }]; save();
       setMode('parent'); await sleep(300);
-      await point('#tabs', 'Your menu: My cards · First – Then · Questions · Plans, then + New card. Print is gone.', 2400);
+      await point('#tabs', 'Your menu: My cards and + New card together in blue, then First – Then · Questions · Plans. Print is gone.', 2400);
       await click('#toChild', 'His Home has the same order…');
       await point('#ktiles', 'My cards · First – Then · Questions · Plan.', 2400);
     },

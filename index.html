@@ -229,6 +229,10 @@ body.child .qrow img{width:72px;height:72px}
   #printSheet .cut{outline:.3mm dashed #999;outline-offset:2.5mm;break-inside:avoid}
   #printSheet .picto{break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+#tabs{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.seg.cardsTabs{background:rgba(0,122,255,.12)}
+.seg.cardsTabs button{color:var(--blue)}
+.seg.cardsTabs button.on{background:var(--blue)!important;color:#fff}
 .tabsep{width:1px;align-self:stretch;margin:6px 4px;background:var(--sep)}
 </style>
 </head>
@@ -263,13 +267,9 @@ body.child .qrow img{width:72px;height:72px}
 <div class="wrap">
   <header>
     <h1>Pictos</h1>
-    <div class="seg" id="tabs">
-      <button data-tab="board">My cards</button>
-      <button data-tab="ft">First – Then</button>
-      <button data-tab="practice">Questions</button>
-      <button data-tab="choose">Plans</button>
-      <span class="tabsep" aria-hidden="true"></span>
-      <button data-tab="make" class="on">+ New card</button>
+    <div id="tabs">
+      <div class="seg cardsTabs"><button data-tab="board">My cards</button><button data-tab="make" class="on">+ New card</button></div>
+      <div class="seg"><button data-tab="ft">First – Then</button><button data-tab="practice">Questions</button><button data-tab="choose">Plans</button></div>
     </div>
     <button class="btn small primary" id="toChild">Child screen</button>
   </header>
