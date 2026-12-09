@@ -67,6 +67,9 @@ h2{font-size:13px;font-weight:400;text-transform:uppercase;color:var(--sec);marg
 .picto .imgs.grid .cell img{width:100%;height:100%;flex:none}
 .picto .imgs.grid .cell b{position:absolute;width:15cqw;height:15cqw;border-radius:50%;background:#1d1d1f;color:#fff;font-size:10cqw;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 0 0 1.5cqw #fff}
 .picto .imgs.grid .c1 b{top:-4%;left:-4%}.picto .imgs.grid .c2 b{top:-4%;right:-4%}.picto .imgs.grid .c3 b{bottom:-4%;left:-4%}.picto .imgs.grid .c4 b{bottom:-4%;right:-4%}
+#picked .p,#preview .cell{touch-action:none;cursor:grab}
+#picked .p.dragging,#preview .cell.dragging{opacity:.4}
+#picked .p.over,#preview .cell.over{outline:3px solid var(--blue);outline-offset:3px;border-radius:10px}
 .picked .p[data-n]::before{content:attr(data-n);position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;background:#333;color:#fff;font:700 12px/20px system-ui;text-align:center;z-index:1}
 .picto .ph{color:#c7c7cc;font-size:30cqw;text-align:center}
 .picto .label{font-weight:700;text-align:center;font-size:11cqw;line-height:1.1;padding-top:4%;
@@ -261,19 +264,19 @@ body.child .qrow img{width:72px;height:72px}
   <header>
     <h1>Pictos</h1>
     <div class="seg" id="tabs">
-      <button data-tab="choose">Plans</button>
       <button data-tab="board">My cards</button>
-      <button data-tab="practice">Questions</button>
       <button data-tab="ft">First – Then</button>
+      <button data-tab="practice">Questions</button>
+      <button data-tab="choose">Plans</button>
       <span class="tabsep" aria-hidden="true"></span>
       <button data-tab="make" class="on">+ New card</button>
-      <button data-tab="print">Print</button>
     </div>
     <button class="btn small primary" id="toChild">Child screen</button>
   </header>
 
   <!-- MAKE -->
   <section id="make">
+    <button class="link" id="editBack" hidden style="margin:0 0 8px 4px;font-size:17px">‹ My cards</button>
     <div class="make">
       <div>
         <h2>1 · What does he say?</h2>
@@ -309,6 +312,8 @@ body.child .qrow img{width:72px;height:72px}
         <div class="group" style="margin-top:16px">
           <div class="picked" id="picked"></div>
           <div class="row" hidden><label>Colour</label><div class="cats" id="cats"></div></div>
+          <div class="row" id="seqRow" hidden><label>Number the pictures<br><span class="hint" style="margin:0;font-size:13px">Off for a word made of pictures</span></label><span class="spacer"></span>
+            <label class="switch" style="min-width:0"><input type="checkbox" id="seq"><span></span></label></div>
           <div class="row"><button class="link" id="moreBtn">More options</button></div>
           <div id="moreOpts" hidden>
           <div class="row"><label>Task time</label><span class="spacer"></span>
@@ -523,8 +528,9 @@ function cardEl(c){
   if (c.pics.length > 1){
     // 2 to 4 pictures: a 2x2 grid in reading order, numbered in the outer corners for the sequence
     imgs.classList.add('grid');
-    c.pics.slice(0, 4).forEach((p, n) => { const cell = document.createElement('div'); cell.className = 'cell c' + (n + 1);
-      const i = new Image(); i.src = picSrc(p); i.alt = ''; const b = document.createElement('b'); b.textContent = n + 1; cell.append(i, b); imgs.append(cell); });
+    c.pics.slice(0, 4).forEach((p, n) => { const cell = document.createElement('div'); cell.className = 'cell c' + (n + 1); cell.dataset.i = n;
+      const i = new Image(); i.src = picSrc(p); i.alt = ''; cell.append(i);
+      if (c.seq !== false){ const b = document.createElement('b'); b.textContent = n + 1; cell.append(b); } imgs.append(cell); });
   } else c.pics.forEach(p => { const i = new Image(); i.src = picSrc(p); i.alt = ''; imgs.append(i); });
   const lbl = document.createElement('div'); lbl.className = 'label'; lbl.textContent = c.phrase || 'Your phrase';
   el.append(imgs, lbl);
@@ -542,10 +548,12 @@ function speak(c, el){
 }
 
 /* ---------- tabs ---------- */
+let editing = false;
 $('#tabs').onclick = e => {
   const t = e.target.dataset.tab; if (!t) return;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   ['make','board','choose','practice','ft','print'].forEach(id => $('#'+id).hidden = id !== t);
+  if (t === 'make' && !editing && draft.id){ draft = blank(); $('#phrase').value = ''; renderDraft(); }
   if (t === 'board') renderBoard();
   if (t === 'print') renderPrint();
   if (t === 'choose'){ renderPlansTab(); }
@@ -555,11 +563,13 @@ $('#tabs').onclick = e => {
 /* ---------- make ---------- */
 function renderDraft(){
   $('#preview').replaceChildren(cardEl(draft));
-  $('#previewTitle').textContent = draft.id ? 'Editing card' : 'New card';
+  $('#previewTitle').textContent = draft.id ? 'Edit card' : 'New card';
+  $('#clearBtn').textContent = draft.id ? 'Cancel' : 'Clear';
+  $('#editBack').hidden = !draft.id;
   const pk = $('#picked'); pk.replaceChildren();
   if (!draft.pics.length){ const s=document.createElement('span'); s.className='hint'; s.style.margin='0'; s.textContent='Tap a picture to add it.'; pk.append(s); }
   draft.pics.forEach((p, i) => {
-    const d = document.createElement('div'); d.className = 'p'; if (draft.pics.length > 1) d.dataset.n = i + 1;
+    const d = document.createElement('div'); d.className = 'p'; d.dataset.i = i; if (draft.pics.length > 1 && draft.seq !== false) d.dataset.n = i + 1;
     const im = new Image(); im.src = picSrc(p, 300);
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.title = 'Remove';
     x.onclick = () => { draft.pics.splice(i,1); renderDraft(); };
@@ -567,6 +577,7 @@ function renderDraft(){
   });
   document.querySelectorAll('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === draft.cat));
   $('#top').checked = draft.top;
+  $('#seqRow').hidden = draft.pics.length < 2; $('#seq').checked = draft.seq !== false;
   document.querySelectorAll('#tmin button').forEach(b => b.classList.toggle('on', String(draft.minutes || '') === b.dataset.min));
   $('#rec').textContent = recorder ? '■ Stop' : (draft.audio ? '● Record again' : '● Record my voice');
   $('#recNote').hidden = !draft.audio;
@@ -575,6 +586,32 @@ function renderDraft(){
   $('#saveBtn').disabled = !draft.phrase.trim() || !draft.pics.length;
   $('#saveBtn').textContent = draft.id ? 'Save changes' : 'Save card';
 }
+
+// drag a picture onto another to swap places (the picked strip and the card preview both work)
+function picDrag(box){
+  box.addEventListener('pointerdown', e => {
+    const src = e.target.closest('[data-i]');
+    if (!src || e.target.closest('.x') || draft.pics.length < 2) return;
+    const sx = e.clientX, sy = e.clientY; let dragging = false, over = null;
+    const move = ev => {
+      if (!dragging){ if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; dragging = true; src.classList.add('dragging'); }
+      ev.preventDefault();
+      const el = document.elementFromPoint(ev.clientX, ev.clientY), t = el && el.closest('[data-i]');
+      const ok = t && t !== src && box.contains(t) ? t : null;
+      if (over !== ok){ over && over.classList.remove('over'); over = ok; over && over.classList.add('over'); }
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      src.classList.remove('dragging');
+      if (!dragging || !over) return;
+      const a = +src.dataset.i, b = +over.dataset.i;
+      [draft.pics[a], draft.pics[b]] = [draft.pics[b], draft.pics[a]];
+      renderDraft();
+    };
+    addEventListener('pointermove', move, {passive: false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
+picDrag($('#picked')); picDrag($('#preview'));
 
 function addPic(p){
   if (draft.pics.length >= 4){ toast('A card holds up to 4 pictures.'); return; }
@@ -712,9 +749,14 @@ $('#saveBtn').onclick = () => {
   else { c.id = Date.now().toString(36); cards.push(c); selected.add(c.id); }
   if (!save()) return;
   toast(draft.id ? 'Changes saved' : 'Card saved to the board');
+  const wasEdit = !!draft.id;
   draft = blank(); $('#phrase').value = ''; renderDraft();
+  if (wasEdit) backToCards(c.id);
 };
-$('#clearBtn').onclick = () => { draft = blank(); $('#phrase').value = ''; $('#q').value = ''; qTouched = false; search(''); renderDraft(); };
+function backToCards(id){ document.querySelector('[data-tab=board]').click(); renderBoard(id); }
+$('#seq').onchange = e => { draft.seq = e.target.checked; renderDraft(); };
+$('#editBack').onclick = () => { const id = draft.id; draft = blank(); $('#phrase').value = ''; renderDraft(); backToCards(id); };
+$('#clearBtn').onclick = () => { if (draft.id){ $('#editBack').click(); return; } draft = blank(); $('#phrase').value = ''; $('#q').value = ''; qTouched = false; search(''); renderDraft(); };
 
 /* ---------- board ---------- */
 let suppressClick = false, quickTimer, quickId = 0;
@@ -729,7 +771,7 @@ function renderBoard(flashId){
     const p = cardEl(c); p.onclick = () => { if (!suppressClick) speak(c, p); };
     const tools = document.createElement('div'); tools.className = 'tools';
     const ed = document.createElement('button'); ed.className = 'link'; ed.textContent = 'Edit';
-    ed.onclick = () => { draft = JSON.parse(JSON.stringify(c)); $('#phrase').value = draft.phrase; renderDraft(); document.querySelector('[data-tab=make]').click(); window.scrollTo(0,0); };
+    ed.onclick = () => { editing = true; document.querySelector('[data-tab=make]').click(); editing = false; draft = JSON.parse(JSON.stringify(c)); $('#phrase').value = draft.phrase; renderDraft(); window.scrollTo(0,0); };
     const del = document.createElement('button'); del.className = 'link'; del.style.color = 'var(--red)'; del.textContent = 'Delete';
     del.onclick = () => { if (!confirm(`Delete “${c.phrase}”?`)) return; cards = cards.filter(x => x.id !== c.id); selected.delete(c.id); meta.deleted[c.id] = Date.now(); save(); renderBoard(); };
     tools.append(ed, del);
@@ -1180,11 +1222,11 @@ function renderKidHome(){
   const planTile = kidTile('', pl ? pl.name : (lang === 'nl' ? 'Plannen' : 'Plans'), pl ? planPics(pl) : [], pl ? '' : '☰', () => openKidPlans());
   const tiles = [kidTile('#007aff', 'My cards', cards.map(c => c.pics[0]).filter(Boolean), cards.length ? '' : '★', () => kidGo('board'))];
   const q = questions[0];
-  tiles.push(kidTile('#ff9500', 'Questions', [], '?', () => kidGo('practice')));
   const ftPics = (T.slots[0] ? T.slots : ((meta.board && meta.board.type === 'firstthen' && meta.board.ids) || [])).map(id => cards.find(c => c.id === id)).filter(Boolean).map(c => c.pics[0]).filter(Boolean);
   tiles.push(kidTile('', T.phase === 'run' ? (lang === 'nl' ? 'Bezig…' : 'Doing now') : (lang === 'nl' ? 'Eerst – Dan' : 'First – Then'), ftPics, ftPics.length ? '' : '1 → 2', () => openTask()));
+  tiles.push(kidTile('#ff9500', 'Questions', [], '?', () => kidGo('practice')));
   const nb = nowBoard();
-  if (plans.length) tiles.unshift(planTile);
+  if (plans.length) tiles.push(planTile);
   $('#ktiles').replaceChildren(...tiles);
 }
 function kidGo(screen){

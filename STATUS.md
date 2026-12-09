@@ -1,0 +1,40 @@
+# Pictos: where things stand (09-12-2026)
+
+Live: https://chrismaduro.github.io/pictos/ (repo chrismaduro/pictos, branch main; commits use the GitHub no-reply address).
+Local copy: `index.html` (the app) and `demo.js` (test runners, `?demo=<name>&run=1`, separate test storage).
+Local server: `.claude/launch.json` → `node .claude/serve.js` (port 8731, falls back to 8732).
+
+## Built (sprint "First Pictures", punch list not yet submitted)
+- Parent screen: Make, Board (find or make, drag, edit, delete, sync, backup), Choose (choice board, First – Then, default task time, Put on child screen), Practice (questions), Print.
+- Child screen (default on every device; hold the lock 3 s for the parent screen): My cards (search his cards, drag, YES/NO/MORE/AGAIN bar), Questions, First – Then task sequences (pick, "do you want…?", YES/NO, visual timer, MORE, AGAIN). The Choose tile was dropped (Chris, 09-12-2026: "choose does not seem useful"); choices go through Questions.
+- Sync: secret gist `pictos-cards.json` (id c8d1653f45134ad4c96ceadf94174bd8), state `{cards, questions, board, deleted, orderAt}`, merged by `updated` stamps and tombstones. Test pages never sync.
+- Picture search covers ARASAAC plus the free Mulberry Symbols (3,436) and OpenMoji (2,019) libraries; their indexes are in `libs/` (built from the Mulberry repo tree and openmoji.json 15.1.0). Local words map to library words (`ALIAS`: sate → skewer, pan → bread …). Chris chose free libraries over paid AI pictures (09-12-2026).
+- Neutral colours (Chris: colours were confusing). English by default; NL set kept.
+- Test runners: starter, search, photo, build, voice, quick, arrange, board, choose, firstthen, print, sync, practice, child, tasks.
+
+## Data put in by Claude on 09-12-2026
+Cleared test cards/questions from the gist; added cards Chicken nuggets, Bread with chocolate, Chicken sate, the question "What do you want to eat?" and a choice board of the three.
+
+## Open
+- Chris's idea: browse by categories that get finer (Food → lunch → nuggets) instead of typing words. Proposed, not built.
+- Finding Sammy's language level (gestalt stages); a simple language log was proposed.
+- Punch list (15 lines) waiting for Chris's verdicts.
+
+## Plans and week (09-12-2026, Chris chose A1)
+- Parent tab "Plans" (was Choose): plans = name + 2–8 steps from his cards, each with optional minutes. Stored in `pictos.v1.plans`, synced as `plans` (newest `updated` wins, tombstones delete).
+- Week grid: Mon–Sun × five parts of the day (Morning 07:00, School 08:00, After school 13:00, Evening 17:00, Bedtime 19:30; start times editable). `meta.week = {slots, grid: {day: {slot: planId}}, at}`, synced whole (newest `at` wins). "Copy Monday to Tue–Fri".
+- Child: Plan tile first on Home, named after the plan for now (or next). Opens a list (Now · part, Next · part, then other plans); runner shows the steps, current one big, timer disc if timed, DONE / MORE, chime, AGAIN at the end.
+- His own First – Then stays separate; default time per task sits at the bottom of the Plans tab.
+
+## Parent menu and New card (09-12-2026)
+- Parent tabs mirror his Home, same names and order: Plans · My cards · Questions · First – Then | + New card · Print ("i need the same menu on my screen as on his").
+- New card is 3 steps: 1 What does he say? → 2 Pick a picture (search fills itself from the phrase's last real word unless typed in) → 3 Save. Ideas (starter phrases), language switch, task time, text on top and voice recording are folded away ("More options").
+
+- Cards hold up to 4 pictures; 2–4 show as a 2×2 grid in reading order, numbered 1–4 in the outer corners (Chris, 09-12-2026). The editor numbers the picked pictures too.
+
+## Edit, numbers, drag, menu (09-12-2026)
+- My cards → Edit opens the card as "Edit card" with "‹ My cards" back; Save changes returns to My cards and flashes the card; Cancel leaves without changes; "+ New card" always starts fresh.
+- "Number the pictures" switch (shows with 2–4 pictures; card field `seq: false` hides the numbers, for a word made of pictures).
+- Drag a picture onto another (card preview or the small row) to swap places.
+- Print tab removed (code kept, hidden). Menu order on both screens: My cards · First – Then · Questions · Plans, then + New card.
+- Test runners: editcard, menu.

@@ -118,6 +118,37 @@
       await click('#boardGrid .tile:nth-child(6) .tools .link:last-child', 'Delete asks first, then removes it.'); window.confirm = ok;
       await point('#boardGrid', 'Done.', 1200);
     },
+    async editcard() {
+      await seed();
+      const ids = await Promise.all(['go', 'school', 'bus'].map(w => arasaac(w)));
+      cards.unshift({ id: 'demoE', phrase: 'Go to school by bus', pics: ids.filter(Boolean).map(id => ({ type: 'arasaac', id })), cat: 'social', top: false, audio: null, lang: 'en' }); save();
+      await tab('board');
+      await click('#boardGrid .tile:nth-child(1) .tools .link', 'My cards: tap Edit under a card.');
+      await point('#editBack', 'The card opens to edit. “‹ My cards” takes you back without changes.', 1600);
+      await point('#preview', 'Its pictures are numbered 1, 2, 3: a sequence.', 1400);
+      const drag = async (from, to, text) => {
+        await point(from, text, 900);
+        const a = q(from).getBoundingClientRect(), b = q(to).getBoundingClientRect();
+        const ev = (t, x, y, el) => (el || window).dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, bubbles: true }));
+        ev('pointerdown', a.x + a.width / 2, a.y + a.height / 2, q(from));
+        for (let k = 1; k <= 12; k++) { ev('pointermove', a.x + a.width / 2 + (b.x - a.x) * k / 12, a.y + a.height / 2 + (b.y - a.y) * k / 12); await sleep(60); }
+        await sleep(400); ev('pointerup', 0, 0); await sleep(800);
+      };
+      await drag('#preview .cell.c1', '#preview .cell.c3', 'Drag picture 1 onto picture 3: they swap places.');
+      await drag('#picked .p:nth-child(2)', '#picked .p:nth-child(1)', 'The small row below works the same way.');
+      await click('.switch:has(#seq) span', 'Not a sequence but one word made of pictures? Switch the numbers off.');
+      await point('#preview', 'No numbers now.', 1500);
+      await type('#phrase', 'School bus', 'Change the words if you like…');
+      await click('#saveBtn', '…and Save changes: you are back on My cards, the card lights up.');
+      await point('#boardGrid .tile:nth-child(1)', 'Done.', 1500);
+    },
+    async menu() {
+      await seed(); plans = [{ id: 'demoP', name: 'Morning', steps: cards.slice(0, 3).map(c => ({ card: c.id, minutes: null })), updated: Date.now() }]; save();
+      setMode('parent'); await sleep(300);
+      await point('#tabs', 'Your menu: My cards · First – Then · Questions · Plans, then + New card. Print is gone.', 2400);
+      await click('#toChild', 'His Home has the same order…');
+      await point('#ktiles', 'My cards · First – Then · Questions · Plan.', 2400);
+    },
     async choose() {
       await seed(); await tab('choose'); await click('[data-mode=choice]');
       await click('#chooseGrid .sel:nth-child(1) .picto', 'Pick the cards he can choose from…', 600);
